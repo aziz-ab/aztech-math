@@ -703,6 +703,67 @@
       .example span:nth-child(2) { background: var(--cell-op); }
       .example span:nth-child(3) { background: var(--cell-blank); color: var(--input-ink); }
       .example span:nth-child(4) { background: var(--cell-eq); }
+
+      /* ---------- first-visit player name ---------- */
+      #nameOverlay { z-index: 70; }
+      .name-modal { max-width: 460px; }
+      .name-example { margin: 0 0 14px; }
+      .name-example span { width: 42px; height: 46px; font-size: 24px; }
+      .name-example span:nth-child(5) { background: var(--cell-num); }
+      #nameForm { text-align: left; margin-top: 16px; }
+      .name-label {
+        display: block;
+        font-family: "Baloo 2", sans-serif;
+        font-weight: 800;
+        font-size: 17px;
+        margin-bottom: 7px;
+      }
+      .name-input {
+        width: 100%;
+        min-height: 58px;
+        border: 3px solid var(--line);
+        border-radius: 16px;
+        background: var(--bg-2);
+        color: var(--ink);
+        font-family: "Nunito", system-ui, sans-serif;
+        font-size: 20px;
+        font-weight: 800;
+        padding: 10px 15px;
+        outline: none;
+      }
+      .name-input::placeholder { color: var(--ink-soft); opacity: 0.75; }
+      .name-input:focus {
+        border-color: var(--teal);
+        box-shadow: 0 0 0 4px rgba(14, 155, 138, 0.22);
+      }
+      .name-input.invalid {
+        border-color: var(--pink);
+        box-shadow: 0 0 0 4px rgba(239, 93, 143, 0.2);
+      }
+      @keyframes name-shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-5px); }
+        75% { transform: translateX(5px); }
+      }
+      .name-input.shake { animation: name-shake 0.28s ease 2; }
+      .name-hint {
+        margin: 7px 2px 0;
+        font-size: 12.5px;
+        text-align: left;
+      }
+      .name-error {
+        min-height: 22px;
+        margin: 4px 2px 0;
+        font-size: 14px;
+        font-weight: 900;
+        color: #c2264f;
+        text-align: left;
+      }
+      @media (prefers-color-scheme: dark) {
+        .name-error { color: #ff9db8; }
+      }
+      #nameForm .modal-btns { margin-top: 10px; }
+      #nameSubmitBtn { width: 100%; }
       #confetti {
         position: fixed;
         inset: 0;
@@ -888,10 +949,17 @@
         .picker-levels .level-btn { min-height: 42px; }
         .stage-grid { max-height: max(110px, calc(100dvh - 252px)); }
         .stage-btn { min-height: 52px; }
+        .name-example { margin-bottom: 8px; }
+        .name-example span { width: 36px; height: 40px; font-size: 21px; }
+        #nameForm { margin-top: 10px; }
+        .name-input { min-height: clamp(46px, 13dvh, 56px); font-size: 18px; }
+        .name-error { min-height: 19px; font-size: 13px; }
       }
       /* short landscape (most phones): drop secondary lines, keep controls */
       @media (orientation: landscape) and (min-width: 560px) and (max-height: 520px) {
-        .instruction small, .board-info small, .stage-current .sc-sub { display: none; }
+        /* keep the player greeting visible; drop only secondary board/stage lines */
+        .instruction small { font-size: 10.5px; }
+        .board-info small, .stage-current .sc-sub { display: none; }
         /* one-line helper + message give the keypad real touch height;
            the progress bar still shows how many boxes are filled */
         .filled-pill { display: none; }
@@ -909,6 +977,11 @@
         .action-btn { min-height: 36px; font-size: 13px; }
         .picker-note { display: none; }
         .stage-grid { max-height: max(104px, calc(100dvh - 238px)); }
+        /* keep the whole name form, including its button, on one short screen */
+        .name-example { display: none; }
+        .name-modal { padding-top: 16px; padding-bottom: 14px; }
+        #nameDesc { font-size: 14px; }
+        .name-hint { margin-top: 5px; }
       }
       /* very short landscape (small phones): squeeze the chrome further */
       @media (orientation: landscape) and (min-width: 560px) and (max-height: 340px) {
@@ -922,7 +995,7 @@
       }
       /* narrow landscape: keep the stage title and board title readable */
       @media (orientation: landscape) and (min-width: 560px) and (max-width: 919px) {
-        .instruction small, .board-info small { display: none; }
+        .board-info small { display: none; }
       }
       @media (orientation: landscape) and (min-width: 560px) and (max-width: 780px) {
         .stage-current .sc-open { display: none; }
@@ -947,7 +1020,7 @@
         .eq-badge span { width: 30px; height: 34px; font-size: 18px; }
       }
       @media (prefers-reduced-motion: reduce) {
-        .cell.wiggle, .cell.pop, .win-stars span { animation: none; }
+        .cell.wiggle, .cell.pop, .win-stars span, .name-input.shake { animation: none; }
         .progress-fill { transition: none; }
       }
     </style>
@@ -958,7 +1031,7 @@
         <div class="eq-badge" aria-hidden="true"><span>3</span><span>+</span><span>?</span><span>=</span></div>
         <div class="instruction">
           <h1 class="game-name">Aztech <span class="math">Math</span></h1>
-          <small>Teka-teki silang matematika · Pilih kotak kuning, lalu tekan angka!</small>
+          <small id="playerGreeting">Teka-teki silang matematika · Pilih kotak kuning, lalu tekan angka!</small>
         </div>
         <div class="stars-pill" title="Bintang yang kamu kumpulkan"><span class="star">★</span><span id="totalStars">0</span></div>
         <button class="icon-btn" id="helpBtn" aria-label="Cara bermain">?</button>
@@ -1061,6 +1134,34 @@
         <div class="modal-btns">
           <button class="big-btn" id="stageCloseBtn">Kembali Bermain</button>
         </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="nameOverlay" role="dialog" aria-modal="true" aria-labelledby="nameTitle" aria-describedby="nameDesc">
+      <div class="modal name-modal">
+        <div class="example name-example" aria-hidden="true"><span>3</span><span>+</span><span>?</span><span>=</span><span>8</span></div>
+        <h2 id="nameTitle">Halo! Siapa namamu?</h2>
+        <p id="nameDesc">Tulis namamu supaya Aztech Math bisa menyapamu saat bermain. Namamu disimpan di perangkat ini, jadi kamu hanya perlu mengisinya sekali.</p>
+        <form id="nameForm" novalidate>
+          <label class="name-label" for="playerNameInput">Nama pemain</label>
+          <input
+            class="name-input"
+            id="playerNameInput"
+            name="playerName"
+            type="text"
+            maxlength="20"
+            autocomplete="name"
+            autocapitalize="words"
+            enterkeyhint="go"
+            placeholder="Contoh: Nadia"
+            aria-describedby="nameHint nameError"
+          />
+          <p class="name-hint" id="nameHint">Maksimal 20 karakter.</p>
+          <p class="name-error" id="nameError" role="alert" aria-live="polite"></p>
+          <div class="modal-btns">
+            <button class="big-btn" id="nameSubmitBtn" type="submit">Mulai Bermain</button>
+          </div>
+        </form>
       </div>
     </div>
 
@@ -1483,7 +1584,8 @@
         totalStars: 0,
         cellSize: 48,
         zoomMode: "auto", // auto | fit | manual — how resize/rotation refits the board
-        sound: true
+        sound: true,
+        playerName: ""
       };
 
       var els = {};
@@ -1492,7 +1594,8 @@
        "winTitle", "winText", "winNextBtn", "helpOverlay", "soundBtn",
        "prevStageBtn", "nextStageBtn", "stageCurrentBtn", "stageTitle", "stageSub", "stageStars",
        "stageOverlay", "pickerSummary", "pickerProgressFill", "pickerLevels", "stageGrid",
-       "pickerNote"].forEach(function (id) {
+       "pickerNote", "playerGreeting", "nameOverlay", "nameForm", "playerNameInput",
+       "nameError"].forEach(function (id) {
         els[id] = document.getElementById(id);
       });
 
@@ -1569,6 +1672,55 @@
         } catch (e) {
           storageOk = false;
         }
+      }
+
+      /* ================= player name (asked once, saved separately) ================= */
+      // Kept under its own key so saving a name can never overwrite or
+      // reset stars, levels, or stage progress stored under STORAGE_KEY.
+      var PLAYER_NAME_KEY = "aztech-math-player-name-v1";
+      var PLAYER_NAME_MAX = 20;
+
+      function normalizePlayerName(value) {
+        return String(value == null ? "" : value)
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, PLAYER_NAME_MAX)
+          .trim();
+      }
+      function loadPlayerName() {
+        try {
+          var saved = normalizePlayerName(window.localStorage.getItem(PLAYER_NAME_KEY));
+          if (saved) state.playerName = saved;
+        } catch (e) {
+          // Storage unavailable: the name prompt still works for this
+          // session, and the game remains fully playable.
+          state.playerName = "";
+        }
+      }
+      function savePlayerName(name) {
+        state.playerName = name;
+        try {
+          window.localStorage.setItem(PLAYER_NAME_KEY, name);
+        } catch (e) {
+          // Keep the name in memory for this session only.
+        }
+      }
+      function updatePlayerGreeting() {
+        // textContent (never innerHTML) keeps special characters in the
+        // player's name inert when it is displayed.
+        els.playerGreeting.textContent = state.playerName
+          ? "Halo, " + state.playerName + "! Pilih kotak kuning, lalu tekan angka!"
+          : "Teka-teki silang matematika · Pilih kotak kuning, lalu tekan angka!";
+      }
+      function showNamePromptIfNeeded() {
+        if (state.playerName) return;
+        els.nameError.textContent = "";
+        els.playerNameInput.classList.remove("invalid", "shake");
+        els.playerNameInput.removeAttribute("aria-invalid");
+        els.nameOverlay.classList.add("open");
+        window.setTimeout(function () {
+          els.playerNameInput.focus();
+        }, 60);
       }
 
       /* ================= sound ================= */
@@ -2162,7 +2314,9 @@
         saveProgress();
         refreshCells();
         updateProgress();
-        setMessage("Semua hitungan benar. Luar biasa!", "good");
+        setMessage(state.playerName
+          ? "Semua hitungan benar. Luar biasa, " + state.playerName + "!"
+          : "Semua hitungan benar. Luar biasa!", "good");
         tone(659, 0, 0.16);
         tone(784, 0.14, 0.16);
         tone(1047, 0.28, 0.3);
@@ -2170,7 +2324,12 @@
         els.winStars.innerHTML = [1, 2, 3].map(function (i) {
           return '<span class="' + (i <= stars ? "on" : "off") + '">★</span>';
         }).join("");
-        els.winTitle.textContent = stars === 3 ? "Sempurna! Hebat sekali!" : "Hebat, kamu berhasil!";
+        // textContent keeps any special characters in the name safe.
+        els.winTitle.textContent = state.playerName
+          ? (stars === 3
+              ? "Sempurna, " + state.playerName + "! Hebat sekali!"
+              : "Hebat, " + state.playerName + ", kamu berhasil!")
+          : (stars === 3 ? "Sempurna! Hebat sekali!" : "Hebat, kamu berhasil!");
         var bits = ["Stage " + state.stage + " level " + lv.name + " selesai."];
         if (prevBest > 0 && stars > prevBest) bits.push("Bintang terbaikmu di stage ini naik jadi " + stars + " ★!");
         else if (prevBest > stars) bits.push("Bintang terbaikmu di stage ini tetap " + prevBest + " ★.");
@@ -2329,6 +2488,45 @@
         els.boardScroll.scrollTo({ left: 0, top: 0, behavior: "smooth" });
         tone(600, 0, 0.06);
       });
+      // First visit only: the name modal has no close button and no
+      // click-outside/Escape dismissal — a valid name is required.
+      // Submitting the form covers both the button and the Enter key.
+      els.nameForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (state.playerName) {
+          els.nameOverlay.classList.remove("open");
+          return;
+        }
+        var name = normalizePlayerName(els.playerNameInput.value);
+        if (!name) {
+          els.nameError.textContent = "Ups, namamu belum diisi. Tulis namamu dulu ya!";
+          els.playerNameInput.classList.add("invalid");
+          els.playerNameInput.setAttribute("aria-invalid", "true");
+          els.playerNameInput.classList.remove("shake");
+          void els.playerNameInput.offsetWidth; // restart the shake
+          els.playerNameInput.classList.add("shake");
+          tone(220, 0, 0.14, "triangle");
+          els.playerNameInput.focus();
+          return;
+        }
+        savePlayerName(name);
+        updatePlayerGreeting();
+        els.nameError.textContent = "";
+        els.playerNameInput.classList.remove("invalid", "shake");
+        els.playerNameInput.removeAttribute("aria-invalid");
+        els.nameOverlay.classList.remove("open");
+        tone(660, 0, 0.12);
+        tone(880, 0.1, 0.16);
+        setMessage("Halo, " + state.playerName + "! Ada " +
+          state.puzzle.blankKeys.length +
+          " kotak kuning yang harus diisi. Semangat!", "good");
+      });
+      els.playerNameInput.addEventListener("input", function () {
+        if (!normalizePlayerName(els.playerNameInput.value)) return;
+        els.nameError.textContent = "";
+        els.playerNameInput.classList.remove("invalid", "shake");
+        els.playerNameInput.removeAttribute("aria-invalid");
+      });
       document.getElementById("helpBtn").addEventListener("click", function () {
         els.helpOverlay.classList.add("open");
       });
@@ -2392,6 +2590,9 @@
       })();
 
       document.addEventListener("keydown", function (e) {
+        // While the first-visit name prompt is open, typing belongs to the
+        // input (Enter submits the form) and Escape must not dismiss it.
+        if (els.nameOverlay.classList.contains("open")) return;
         if (els.helpOverlay.classList.contains("open") || els.winOverlay.classList.contains("open") ||
             els.stageOverlay.classList.contains("open")) {
           if (e.key === "Escape") {
@@ -2432,6 +2633,8 @@
       });
 
       loadProgress();
+      loadPlayerName();
+      updatePlayerGreeting();
       state.levelIdx = progress.lastLevel;
       state.stage = suggestedStage(state.levelIdx);
       state.totalStars = computeTotalStars();
@@ -2439,6 +2642,7 @@
       soundIcon();
       buildKeypad();
       startPuzzle(state.levelIdx, state.stage);
+      showNamePromptIfNeeded();
     </script>
   </body>
 </html>
