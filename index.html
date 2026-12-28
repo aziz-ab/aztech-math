@@ -1,0 +1,2246 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <meta name="description" content="Aztech Math — game teka-teki silang matematika untuk anak SD, 50 stage di setiap level. Isi kotak kosong supaya hitungan mendatar dan menurun benar." />
+    <title>Aztech Math — Teka-Teki Silang Matematika</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg-1: #bfe8ff;
+        --bg-2: #e8f7ff;
+        --bg-3: #fff3cf;
+        --ink: #17324f;
+        --ink-soft: #4a6a86;
+        --panel: rgba(255, 255, 255, 0.92);
+        --panel-solid: #ffffff;
+        --line: #c9e2f2;
+        --teal: #0e9b8a;
+        --teal-dark: #0a7768;
+        --brand-accent: #0a7768;
+        --orange: #ff8a2a;
+        --pink: #ef5d8f;
+        --purple: #7c5cd6;
+        --blue: #2f8fe8;
+        --frame: #14506e;
+        --frame-2: #0e3d56;
+        --blocker: #8fa3b3;
+        --blocker-dot: rgba(255, 255, 255, 0.22);
+        --cell-num: #ffffff;
+        --cell-blank: #fff3b3;
+        --cell-op: #ffe3c2;
+        --cell-eq: #d9f4e3;
+        --cell-eq-hl: #cdeffb;
+        --cell-correct: #c9f2d4;
+        --cell-wrong: #ffd3de;
+        --cell-helped: #e6dcff;
+        --cell-ink: #17324f;
+        --input-ink: #6a3df0;
+        --shadow: 0 10px 28px rgba(20, 80, 110, 0.18);
+        --key-shadow: 0 4px 0 rgba(20, 80, 110, 0.22);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg-1: #0d2742;
+          --bg-2: #123453;
+          --bg-3: #1a3a4d;
+          --ink: #eef7ff;
+          --ink-soft: #b7d2e8;
+          --panel: rgba(18, 48, 74, 0.94);
+          --panel-solid: #163a58;
+          --line: #2a5a80;
+          --brand-accent: #4fe0c3;
+          --frame: #0a2c42;
+          --frame-2: #071f30;
+          --blocker: #4d657a;
+          --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+          --key-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+        }
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 12% -6%, rgba(255, 214, 90, 0.55), transparent 34%),
+          radial-gradient(circle at 96% 4%, rgba(124, 92, 214, 0.28), transparent 30%),
+          linear-gradient(165deg, var(--bg-1), var(--bg-2) 55%, var(--bg-3));
+        overflow: hidden;
+      }
+      button { font-family: inherit; cursor: pointer; }
+      button:focus-visible, [tabindex]:focus-visible {
+        outline: 3px solid var(--orange);
+        outline-offset: 2px;
+      }
+
+      .app {
+        height: 100dvh;
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 10px 10px max(10px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      /* ---------- top bar ---------- */
+      .topbar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 46px;
+      }
+      .eq-badge {
+        display: flex;
+        gap: 4px;
+        flex: none;
+      }
+      .eq-badge span {
+        width: 34px; height: 38px;
+        display: grid; place-items: center;
+        font-family: "Baloo 2", sans-serif;
+        font-weight: 800; font-size: 20px;
+        color: var(--cell-ink);
+        background: var(--cell-num);
+        border: 2px solid var(--frame);
+        border-radius: 9px;
+        box-shadow: 0 3px 0 rgba(20, 80, 110, 0.35);
+      }
+      .eq-badge span:nth-child(2) { background: var(--cell-op); transform: rotate(-4deg); }
+      .eq-badge span:nth-child(3) { background: var(--cell-blank); transform: rotate(3deg); color: var(--input-ink); }
+      .eq-badge span:nth-child(4) { background: var(--cell-eq); }
+      .instruction {
+        flex: 1;
+        min-width: 0;
+        font-weight: 900;
+        font-size: clamp(14px, 3.6vw, 19px);
+        line-height: 1.2;
+      }
+      .game-name {
+        display: block;
+        margin: 0;
+        font-family: "Baloo 2", sans-serif;
+        font-weight: 800;
+        font-size: clamp(21px, 5vw, 28px);
+        line-height: 1.05;
+        letter-spacing: 0.2px;
+      }
+      .game-name .math { color: var(--brand-accent); }
+      .instruction small {
+        display: block;
+        margin-top: 2px;
+        font-weight: 700;
+        font-size: 12.5px;
+        line-height: 1.3;
+        color: var(--ink-soft);
+      }
+      .stars-pill {
+        flex: none;
+        display: flex; align-items: center; gap: 5px;
+        background: var(--panel);
+        border: 2px solid var(--line);
+        border-radius: 999px;
+        padding: 7px 13px;
+        font-family: "Baloo 2", sans-serif;
+        font-weight: 800; font-size: 17px;
+      }
+      .stars-pill .star { color: #f5a623; font-size: 19px; line-height: 1; }
+      .icon-btn {
+        flex: none;
+        width: 44px; height: 44px;
+        border-radius: 14px;
+        border: 2px solid var(--line);
+        background: var(--panel);
+        color: var(--ink);
+        font-family: "Baloo 2", sans-serif;
+        font-weight: 800; font-size: 20px;
+        display: grid; place-items: center;
+      }
+      .icon-btn svg { width: 22px; height: 22px; }
+      .icon-btn:active { transform: translateY(2px); }
+
+      /* ---------- levels ---------- */
+      .levels {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 7px;
+      }
+      .level-btn {
+        border: 2px solid var(--line);
+        background: var(--panel);
+        color: var(--ink);
+        border-radius: 16px;
+        padding: 7px 4px 6px;
+        min-height: 52px;
+        text-align: center;
+        box-shadow: 0 3px 0 rgba(20, 80, 110, 0.14);
+        transition: transform 0.08s ease;
+      }
+      .level-btn:active { transform: translateY(2px); }
+      .level-btn .lv-name {
+        display: block;
+        font-family: "Baloo 2", sans-serif;
+        font-weight: 800;
+        font-size: clamp(15px, 4vw, 19px);
+        line-height: 1.1;
+      }
+      .level-btn .lv-sub {
+        display: block;
+        font-size: 11px;
+        font-weight: 800;
+        color: var(--ink-soft);
+        margin-top: 1px;
+      }
+      .level-btn.active { color: #fff; border-color: transparent; }
+      .level-btn.active .lv-sub { color: rgba(255, 255, 255, 0.88); }
+      .level-btn[data-level="0"].active { background: var(--teal); box-shadow: 0 4px 0 var(--teal-dark); }
+      .level-btn[data-level="1"].active { background: var(--blue); box-shadow: 0 4px 0 #1f6cb5; }
+      .level-btn[data-level="2"].active { background: var(--purple); box-shadow: 0 4px 0 #5b3fb0; }
+      .level-btn[data-level="3"].active { background: var(--pink); box-shadow: 0 4px 0 #c2436f; }
+
+      /* ---------- board ---------- */
+      .board-section {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .board-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 40px;
+      }
+      .board-info {
+        flex: 1;
+        min-width: 0;
+        font-weight: 900;
+        font-size: 13.5px;
+        line-height: 1.25;
+      }
+      .board-info small {
+        display: block;
+        font-weight: 700;
+        color: var(--ink-soft);
+        font-size: 12px;
+        line-height: 1.3;
+      }
+      .zoom {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        background: var(--panel);
+        border: 2px solid var(--line);
+        border-radius: 999px;
+        padding: 3px;
+      }
+      .zoom button {
+        min-width: 40px; height: 36px;
+        border: none;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--ink);
+        font-family: "Baloo 2", sans-serif;
+        font-weight: 800;
+        font-size: 18px;
+        padding: 0 8px;
+      }
+      .zoom button:active { background: var(--line); }
+      .zoom .zoom-fit { font-size: 13px; font-family: "Nunito", sans-serif; font-weight: 900; }
+      .zoom .zoom-pct {
+        min-width: 44px;
+        text-align: center;
+        font-size: 12.5px;
+        font-weight: 900;
+        color: var(--ink-soft);
+      }
+      .board-scroll {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        border-radius: 20px;
+        background: linear-gradient(160deg, var(--frame), var(--frame-2));
+        box-shadow: var(--shadow), inset 0 0 0 3px rgba(255, 255, 255, 0.14);
+        scrollbar-width: thin;
+        overscroll-behavior: contain;
+        touch-action: pan-x pan-y;
+      }
+      .board-center {
+        min-width: 100%;
+        min-height: 100%;
+        width: max-content;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px;
+      }
+      .board {
+        --cell: 48px;
+        display: grid;
+        gap: 3px;
+        width: max-content;
+      }
+      .cell {
+        width: var(--cell);
+        height: var(--cell);
+        border-radius: calc(var(--cell) * 0.16);
+        display: grid;
+        place-items: center;
+        position: relative;
+        font-family: "Baloo 2", sans-serif;
+        font-weight: 800;
+        font-size: calc(var(--cell) * 0.5);
+        line-height: 1;
+        color: var(--cell-ink);
+        user-select: none;
+        padding: 0;
+        border: none;
+      }
+      .cell.blocker {
+        background:
+          radial-gradient(circle, var(--blocker-dot) 1.6px, transparent 1.7px) 0 0 / 11px 11px,
+          var(--blocker);
+        border-radius: calc(var(--cell) * 0.1);
+      }
+      .cell.given { background: var(--cell-num); box-shadow: inset 0 -3px 0 rgba(20, 80, 110, 0.16); }
+      .cell.op { background: var(--cell-op); color: #b35c00; }
+      .cell.op.muldiv { background: var(--cell-helped); color: #5b3fb0; }
+      .cell.eqsign { background: var(--cell-eq); color: #14724c; }
+      .cell.blank {
+        background: var(--cell-blank);
+        color: var(--input-ink);
+        box-shadow: inset 0 0 0 2.5px #eec93f, inset 0 -3px 0 rgba(180, 140, 0, 0.25);
+      }
+      .cell.blank:empty::after {
+        content: "?";
+        color: rgba(180, 140, 0, 0.45);
+        font-size: calc(var(--cell) * 0.44);
+      }
+      .cell.in-eq { filter: brightness(1.04); box-shadow: inset 0 0 0 3px #57c7e8, inset 0 -3px 0 rgba(20, 80, 110, 0.16); }
+      .cell.blank.in-eq { background: #ffe98a; }
+      .cell.selected {
+        box-shadow: inset 0 0 0 4px var(--orange), 0 0 0 2px #fff, 0 4px 12px rgba(255, 138, 42, 0.55);
+        z-index: 2;
+        transform: scale(1.07);
+      }
+      .cell.focus-given {
+        box-shadow: inset 0 0 0 4px var(--blue), 0 0 0 2px #fff;
+        z-index: 2;
+      }
+      .cell.correct { background: var(--cell-correct); color: #14724c; box-shadow: inset 0 0 0 2.5px #4cc273; }
+      .cell.helped { background: var(--cell-helped); color: #5b3fb0; box-shadow: inset 0 0 0 2.5px #a78fe8; }
+      .cell.wrong { background: var(--cell-wrong); color: #c2264f; box-shadow: inset 0 0 0 2.5px #f27d9d; }
+      .cell .corner {
+        position: absolute;
+        top: 1px; right: 3px;
+        font-size: calc(var(--cell) * 0.26);
+        line-height: 1;
+        pointer-events: none;
+      }
+      .cell.correct .corner { color: #2ea35c; }
+      .cell.helped .corner { color: #8a6ae0; }
+      @keyframes wiggle {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-3px); }
+        75% { transform: translateX(3px); }
+      }
+      .cell.wiggle { animation: wiggle 0.28s ease 2; }
+      @keyframes pop-in {
+        0% { transform: scale(1.22); }
+        100% { transform: scale(1.07); }
+      }
+      .cell.pop { animation: pop-in 0.16s ease; }
+
+      /* ---------- bottom panel ---------- */
+      .bottom-panel {
+        background: var(--panel);
+        border: 2px solid var(--line);
+        border-radius: 20px;
+        box-shadow: var(--shadow);
+        padding: 9px 10px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .helper-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 34px;
+      }
+      .helper {
+        flex: 1;
+        min-width: 0;
+        font-family: "Baloo 2", sans-serif;
+        font-weight: 700;
+        font-size: clamp(15px, 4.2vw, 19px);
+        line-height: 1.25;
+      }
+      .helper .dir { color: var(--ink-soft); font-family: "Nunito", sans-serif; font-size: 12px; font-weight: 900; }
+      .helper .q {
+        display: inline-grid;
+        place-items: center;
+        min-width: 1.15em;
+        padding: 0 0.12em;
+        border-radius: 7px;
+        background: var(--cell-blank);
+        box-shadow: inset 0 0 0 2px #eec93f;
+        color: var(--input-ink);
+      }
+      .filled-pill {
+        flex: none;
+        background: var(--cell-eq);
+        color: #14724c;
+        font-weight: 900;
+        font-size: 12.5px;
+        border-radius: 999px;
+        padding: 5px 10px;
+        white-space: nowrap;
+      }
+      .progress {
+        height: 12px;
+        border-radius: 999px;
+        background: var(--line);
+        overflow: hidden;
+      }
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        background: repeating-linear-gradient(45deg, var(--teal) 0 12px, #17bda6 12px 24px);
+        transition: width 0.35s ease;
+      }
+      .message {
+        min-height: 20px;
+        font-weight: 800;
+        font-size: 14px;
+        line-height: 1.3;
+        color: var(--ink-soft);
+      }
+      .message.good { color: var(--teal-dark); }
+      .message.oops { color: #c2264f; }
+      @media (prefers-color-scheme: dark) {
+        .message.good { color: #4fe0c3; }
+        .message.oops { color: #ff9db8; }
+      }
+      .actions {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 7px;
+      }
+      .action-btn {
+        min-height: 46px;
+        border: none;
+        border-radius: 14px;
+        font-family: "Baloo 2", sans-serif;
+        font-weight: 800;
+        font-size: 15.5px;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 4px 2px;
+      }
+      .action-btn:active { transform: translateY(3px); box-shadow: none !important; }
+      .action-btn.check { background: var(--teal); box-shadow: 0 4px 0 var(--teal-dark); }
+      .action-btn.hint { background: var(--purple); box-shadow: 0 4px 0 #5b3fb0; }
+      .action-btn.restart { background: var(--blue); box-shadow: 0 4px 0 #1f6cb5; }
+      .action-btn.new { background: var(--orange); box-shadow: 0 4px 0 #cf6c14; }
+      .keypad {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 7px;
+      }
+      .key {
+        min-height: 54px;
+        border: 2px solid var(--line);
+        border-radius: 15px;
+        background: var(--panel-solid);
+        color: var(--ink);
+        font-family: "Baloo 2", sans-serif;
+        font-weight: 800;
+        font-size: 26px;
+        box-shadow: var(--key-shadow);
+        display: grid;
+        place-items: center;
+        padding: 2px;
+      }
+      .key:active { transform: translateY(3px); box-shadow: none; background: var(--cell-blank); color: var(--cell-ink); }
+      .key.wide { grid-column: span 2; font-size: 16px; font-family: "Nunito", sans-serif; font-weight: 900; }
+      .key.prev, .key.next { background: var(--cell-eq-hl); color: #0e5a78; border-color: #a5dcf2; }
+      .key.del { background: var(--cell-wrong); color: #c2264f; border-color: #f5b3c6; font-size: 14px; font-family: "Nunito", sans-serif; font-weight: 900; }
+
+
+      /* ---------- stage bar ---------- */
+      .stage-bar {
+        display: flex;
+        align-items: stretch;
+        gap: 7px;
+      }
+      .stage-nav {
+        flex: none;
+        width: 46px;
+        border: 2px solid var(--line);
+        background: var(--panel);
+        color: var(--ink);
+        border-radius: 16px;
+        font-family: "Baloo 2", sans-serif;
+        font-weight: 800;
+        font-size: 26px;
+        line-height: 1;
+        box-shadow: 0 3px 0 rgba(20, 80, 110, 0.14);
+        display: grid;
+        place-items: center;
+        padding: 0 0 3px;
+      }
+      .stage-nav:active:not(:disabled) { transform: translateY(2px); }
+      .stage-nav:disabled { opacity: 0.35; cursor: default; }
+      .stage-current {
+        flex: 1;
+        min-width: 0;
+        border: 2px solid var(--line);
+        background: var(--panel);
+        color: var(--ink);
+        border-radius: 16px;
+        padding: 5px 12px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-align: left;
+        box-shadow: 0 3px 0 rgba(20, 80, 110, 0.14);
+      }
+      .stage-current:active { transform: translateY(2px); }
+      .stage-current .sc-main { flex: 1; min-width: 0; }
+      .stage-current .sc-title {
+        display: block;
+        font-family: "Baloo 2", sans-serif;
+        font-weight: 800;
+        font-size: 17px;
+        line-height: 1.1;
+        white-space: nowrap;
+      }
+      .stage-current .sc-sub {
+        display: block;
+        font-size: 11.5px;
+        font-weight: 800;
+        color: var(--ink-soft);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .stage-current .sc-stars { flex: none; color: #f5a623; font-size: 15px; letter-spacing: 2px; }
+      .stage-current .sc-stars .off { color: var(--line); }
+      .stage-current .sc-open {
+        flex: none;
+        font-weight: 900;
+        font-size: 12.5px;
+        color: #fff;
+        background: var(--orange);
+        border-radius: 999px;
+        padding: 6px 11px;
+        box-shadow: 0 3px 0 #cf6c14;
+        white-space: nowrap;
+      }
+
+      /* ---------- stage picker ---------- */
+      .modal.wide { max-width: 540px; }
+      .modal.wide h2, .modal.wide > p { text-align: center; }
+      .picker-levels {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+        margin: 13px 0 10px;
+      }
+      .picker-levels .level-btn { min-height: 46px; }
+      .stage-grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 8px;
+        max-height: 44dvh;
+        overflow: auto;
+        padding: 4px 2px;
+        overscroll-behavior: contain;
+      }
+      .stage-btn {
+        min-height: 58px;
+        border: 2px solid var(--line);
+        background: var(--panel-solid);
+        color: var(--ink);
+        border-radius: 15px;
+        font-family: "Baloo 2", sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        padding: 5px 2px;
+      }
+      .stage-btn .st-num { font-size: 19px; font-weight: 800; line-height: 1; }
+      .stage-btn .st-stars { font-size: 11px; letter-spacing: 1px; color: #f5a623; line-height: 1; min-height: 14px; display: flex; align-items: center; justify-content: center; }
+      .stage-btn .st-stars .off { color: var(--line); }
+      .stage-btn.done { color: #fff; border-color: transparent; }
+      .stage-btn.done .st-stars { color: #ffe9a8; }
+      .stage-btn.done .st-stars .off { color: rgba(255, 255, 255, 0.45); }
+      .stage-grid[data-level="0"] .stage-btn.done { background: var(--teal); }
+      .stage-grid[data-level="1"] .stage-btn.done { background: var(--blue); }
+      .stage-grid[data-level="2"] .stage-btn.done { background: var(--purple); }
+      .stage-grid[data-level="3"] .stage-btn.done { background: var(--pink); }
+      .stage-btn.current { box-shadow: inset 0 0 0 3px var(--orange); }
+      .stage-btn.locked { opacity: 0.5; cursor: not-allowed; }
+      .stage-btn:not(.locked):active { transform: translateY(2px); }
+      .picker-note { font-size: 12.5px; }
+
+      /* ---------- modals ---------- */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(10, 38, 58, 0.55);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+        z-index: 50;
+      }
+      .overlay.open { display: flex; }
+      .modal {
+        background: var(--panel-solid);
+        color: var(--ink);
+        border-radius: 26px;
+        max-width: 430px;
+        width: 100%;
+        max-height: calc(100dvh - 40px);
+        overflow: auto;
+        padding: 24px 22px 20px;
+        text-align: center;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+        border: 3px solid var(--line);
+      }
+      .modal h2 {
+        font-family: "Baloo 2", sans-serif;
+        font-size: 30px;
+        margin: 0 0 6px;
+        line-height: 1.15;
+      }
+      .modal p { margin: 6px 0; font-weight: 700; color: var(--ink-soft); line-height: 1.45; }
+      .win-stars { font-size: 54px; line-height: 1.1; letter-spacing: 6px; }
+      .win-stars .on { color: #f5a623; text-shadow: 0 3px 0 rgba(180, 110, 0, 0.35); }
+      .win-stars .off { color: var(--line); }
+      @keyframes star-pop {
+        0% { transform: scale(0) rotate(-30deg); }
+        70% { transform: scale(1.35) rotate(8deg); }
+        100% { transform: scale(1) rotate(0); }
+      }
+      .win-stars span { display: inline-block; animation: star-pop 0.45s ease both; }
+      .win-stars span:nth-child(2) { animation-delay: 0.16s; }
+      .win-stars span:nth-child(3) { animation-delay: 0.32s; }
+      .modal-btns { display: flex; flex-direction: column; gap: 9px; margin-top: 16px; }
+      .big-btn {
+        min-height: 54px;
+        border: none;
+        border-radius: 16px;
+        font-family: "Baloo 2", sans-serif;
+        font-weight: 800;
+        font-size: 19px;
+        color: #fff;
+        background: var(--teal);
+        box-shadow: 0 5px 0 var(--teal-dark);
+        padding: 8px 14px;
+      }
+      .big-btn:active { transform: translateY(3px); box-shadow: none; }
+      .big-btn.orange { background: var(--orange); box-shadow: 0 5px 0 #cf6c14; }
+      .big-btn.ghost {
+        background: transparent;
+        color: var(--ink-soft);
+        box-shadow: none;
+        font-size: 16px;
+        min-height: 44px;
+      }
+      .steps { text-align: left; display: flex; flex-direction: column; gap: 13px; margin: 16px 0 4px; }
+      .step { display: flex; gap: 12px; align-items: flex-start; }
+      .step-num {
+        flex: none;
+        width: 34px; height: 34px;
+        border-radius: 50%;
+        display: grid; place-items: center;
+        font-family: "Baloo 2", sans-serif;
+        font-weight: 800; font-size: 18px;
+        color: #fff;
+      }
+      .step:nth-child(1) .step-num { background: var(--teal); }
+      .step:nth-child(2) .step-num { background: var(--orange); }
+      .step:nth-child(3) .step-num { background: var(--purple); }
+      .step p { margin: 3px 0 0; color: var(--ink); }
+      .example {
+        display: flex;
+        justify-content: center;
+        gap: 5px;
+        margin: 14px 0 2px;
+      }
+      .example span {
+        width: 46px; height: 50px;
+        display: grid; place-items: center;
+        font-family: "Baloo 2", sans-serif;
+        font-weight: 800; font-size: 26px;
+        color: var(--cell-ink);
+        background: var(--cell-num);
+        border: 2.5px solid var(--frame);
+        border-radius: 11px;
+      }
+      .example span:nth-child(2) { background: var(--cell-op); }
+      .example span:nth-child(3) { background: var(--cell-blank); color: var(--input-ink); }
+      .example span:nth-child(4) { background: var(--cell-eq); }
+      #confetti {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 60;
+      }
+
+      /* ---------- desktop ---------- */
+      @media (min-width: 920px) {
+        .app {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) 400px;
+          grid-template-rows: auto auto auto minmax(0, 1fr);
+          gap: 10px 14px;
+          padding: 16px 18px max(16px, var(--bottom-padding, 0px));
+        }
+        .topbar { grid-column: 1 / -1; }
+        .levels { grid-column: 1 / -1; }
+        .stage-bar { grid-column: 1 / -1; }
+        .board-section { grid-column: 1; grid-row: 4; min-height: 0; }
+        .bottom-panel { grid-column: 2; grid-row: 4; align-self: start; }
+        .key { min-height: 62px; font-size: 29px; }
+        .instruction { font-size: 21px; }
+      }
+      @media (max-width: 560px) {
+        .eq-badge { display: none; }
+        .instruction { font-size: 16px; }
+        .game-name { font-size: 21px; }
+        .instruction small { font-size: 11px; }
+        .stars-pill { padding: 6px 10px; font-size: 15px; }
+        .icon-btn { width: 42px; height: 42px; }
+        .app { gap: 6px; padding-left: 8px; padding-right: 8px; }
+        .level-btn { min-height: 48px; }
+        .board-toolbar { min-height: 38px; }
+        .board-info { font-size: 13.5px; white-space: nowrap; }
+        .board-info small { display: none; }
+        .zoom button { min-width: 34px; padding: 0 5px; }
+        .zoom .zoom-pct { min-width: 38px; font-size: 11.5px; }
+        .zoom .zoom-fit { font-size: 12px; }
+        .helper-row { min-height: 30px; }
+        .helper { font-size: 15px; }
+        .message { font-size: 13px; min-height: 18px; }
+        .action-btn { font-size: 13.5px; min-height: 42px; white-space: nowrap; }
+        .key { min-height: 46px; font-size: 24px; }
+        .key.wide { font-size: 14.5px; }
+        .bottom-panel { gap: 6px; padding: 8px; }
+        .stage-nav { width: 38px; font-size: 23px; }
+        .stage-current .sc-stars { letter-spacing: 1px; font-size: 14px; }
+        .stage-current { padding: 4px 10px; gap: 7px; }
+        .stage-current .sc-title { font-size: 15.5px; }
+        .stage-current .sc-open { padding: 5px 8px; font-size: 11.5px; }
+        .stage-btn { min-height: 54px; }
+      }
+      @media (max-height: 830px) and (max-width: 560px) {
+        .instruction { font-size: 15px; }
+        .game-name { font-size: 19px; }
+        .instruction small { font-size: 10.5px; }
+        .icon-btn { width: 38px; height: 38px; }
+        .level-btn { min-height: 44px; padding: 5px 4px 4px; }
+        .board-toolbar { min-height: 36px; }
+        .helper { font-size: 14px; }
+        .message { font-size: 12.5px; min-height: 16px; }
+        .action-btn { min-height: 40px; }
+        .key { min-height: 43px; font-size: 22px; }
+        .stage-current .sc-sub { display: none; }
+      }
+      @media (max-height: 600px) and (max-width: 919px) {
+        body { overflow: auto; }
+        .app { height: auto; min-height: 100dvh; }
+        .board-scroll { flex: none; height: 52dvh; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .cell.wiggle, .cell.pop, .win-stars span { animation: none; }
+        .progress-fill { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="eq-badge" aria-hidden="true"><span>3</span><span>+</span><span>?</span><span>=</span></div>
+        <div class="instruction">
+          <h1 class="game-name">Aztech <span class="math">Math</span></h1>
+          <small>Teka-teki silang matematika · Pilih kotak kuning, lalu tekan angka!</small>
+        </div>
+        <div class="stars-pill" title="Bintang yang kamu kumpulkan"><span class="star">★</span><span id="totalStars">0</span></div>
+        <button class="icon-btn" id="helpBtn" aria-label="Cara bermain">?</button>
+        <button class="icon-btn" id="soundBtn" aria-label="Matikan suara"></button>
+      </header>
+
+      <nav class="levels" id="levels" aria-label="Pilih tingkat kesulitan"></nav>
+
+      <div class="stage-bar">
+        <button class="stage-nav" id="prevStageBtn" aria-label="Stage sebelumnya">‹</button>
+        <button class="stage-current" id="stageCurrentBtn" aria-label="Pilih stage">
+          <span class="sc-main">
+            <span class="sc-title" id="stageTitle">Stage 1 dari 50</span>
+            <span class="sc-sub" id="stageSub">Mudah · selesai 0/50</span>
+          </span>
+          <span class="sc-stars" id="stageStars" aria-hidden="true"></span>
+          <span class="sc-open">☰ Pilih</span>
+        </button>
+        <button class="stage-nav" id="nextStageBtn" aria-label="Stage berikutnya">›</button>
+      </div>
+
+      <section class="board-section">
+        <div class="board-toolbar">
+          <div class="board-info">
+            <span id="boardTitle">Level Mudah</span>
+            <small id="boardSub">Kelas 1–2 · tambah &amp; kurang · maks 10</small>
+          </div>
+          <div class="zoom" aria-label="Ukuran papan">
+            <button id="zoomOut" aria-label="Perkecil papan">−</button>
+            <span class="zoom-pct" id="zoomPct">100%</span>
+            <button id="zoomIn" aria-label="Perbesar papan">+</button>
+            <button class="zoom-fit" id="zoomFit">Pas Layar</button>
+          </div>
+        </div>
+        <div class="board-scroll" id="boardScroll">
+          <div class="board-center">
+            <div class="board" id="board" role="grid" aria-label="Papan Aztech Math, teka-teki silang matematika"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="bottom-panel">
+        <div class="helper-row">
+          <div class="helper" id="helper">Ketuk kotak kuning untuk mulai.</div>
+          <div class="filled-pill" id="filledPill">0/0 terisi</div>
+        </div>
+        <div class="progress" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="message" id="message" aria-live="polite"></div>
+        <div class="actions">
+          <button class="action-btn check" id="checkBtn">✓ Periksa</button>
+          <button class="action-btn hint" id="hintBtn">★ Bantuan</button>
+          <button class="action-btn restart" id="restartBtn">↺ Ulangi</button>
+          <button class="action-btn new" id="stageBtn">☰ Stage</button>
+        </div>
+        <div class="keypad" id="keypad" aria-label="Papan tombol angka"></div>
+      </section>
+    </div>
+
+    <div class="overlay" id="winOverlay" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+      <div class="modal">
+        <div class="win-stars" id="winStars"></div>
+        <h2 id="winTitle">Hebat, kamu berhasil!</h2>
+        <p id="winText">Semua hitungan sudah benar.</p>
+        <div class="modal-btns">
+          <button class="big-btn" id="winNextBtn">Stage Berikutnya ▶</button>
+          <button class="big-btn orange" id="winReplayBtn">↺ Ulangi Stage</button>
+          <button class="big-btn ghost" id="winPickerBtn">☰ Pilih Stage Lain</button>
+          <button class="big-btn ghost" id="winCloseBtn">Lihat papanku</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="modal">
+        <h2 id="helpTitle">Cara Bermain</h2>
+        <p><b>Aztech Math</b> — teka-teki silang matematika</p>
+        <div class="example" aria-hidden="true"><span>4</span><span>+</span><span>?</span><span>=</span><span>9</span></div>
+        <p>Contoh: 4 + ? = 9, jadi kotak kuning diisi angka <b>5</b>.</p>
+        <p>Level <b>Mudah</b> dan <b>Sedang</b> hanya tambah (+) dan kurang (−). Di level <b>Sulit</b> dan <b>Raksasa</b> ada juga kali (×) dan bagi (÷), misalnya 3 × 4 = 12 dan 12 ÷ 3 = 4. Hasil baginya selalu bilangan bulat.</p>
+        <p>Setiap level punya <b>50 stage</b> yang makin lama makin menantang. Selesaikan satu stage untuk membuka stage berikutnya. Bintang terbaikmu tersimpan di perangkat ini, dan stage yang sudah selesai boleh dimainkan lagi kapan saja untuk mengumpulkan bintang.</p>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><p><b>Ketuk kotak kuning</b> yang kosong. Hitungannya akan menyala biru, mendatar dan menurun.</p></div>
+          <div class="step"><div class="step-num">2</div><p><b>Tekan angka</b> di papan tombol bawah. Kotak abu-abu tidak perlu diisi.</p></div>
+          <div class="step"><div class="step-num">3</div><p>Tekan <b>Periksa</b> untuk melihat jawabanmu. Kalau bingung, tekan <b>Bantuan</b>. Papan besar bisa digeser dan diperbesar dengan tombol <b>+</b>.</p></div>
+        </div>
+        <div class="modal-btns">
+          <button class="big-btn" id="helpCloseBtn">Ayo Main!</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="stageOverlay" role="dialog" aria-modal="true" aria-labelledby="stagePickerTitle">
+      <div class="modal wide">
+        <h2 id="stagePickerTitle">Pilih Stage</h2>
+        <p id="pickerSummary"></p>
+        <div class="progress" aria-hidden="true"><div class="progress-fill" id="pickerProgressFill"></div></div>
+        <div class="picker-levels" id="pickerLevels" aria-label="Pilih level"></div>
+        <div class="stage-grid" id="stageGrid"></div>
+        <p class="picker-note" id="pickerNote"></p>
+        <div class="modal-btns">
+          <button class="big-btn" id="stageCloseBtn">Kembali Bermain</button>
+        </div>
+      </div>
+    </div>
+
+    <canvas id="confetti"></canvas>
+
+    <script>
+      "use strict";
+
+      /* ================= puzzle generator (pure logic) ================= */
+      // GEN-START
+      var STAGES_PER_LEVEL = 50;
+      // Each level has 50 stages. The *Start fields are the stage-1 values;
+      // stageConfig() ramps them up to the level's full values by stage 50,
+      // never past the level's operation/number bounds.
+      var LEVELS = [
+        { name: "Mudah", sub: "+− maks 10", kelas: "Kelas 1–2", ops: ["+", "-"], opsText: "tambah & kurang", eqStart: 4, equations: 6, resultStart: 6, maxResult: 10, operandStart: 5, maxOperand: 9, blankStart: 0.3, blankRatio: 0.46, maxW: 9, maxH: 5, minW: 5, minH: 5, minCell: 30, aspect: 1.4 },
+        { name: "Sedang", sub: "+− maks 20", kelas: "Kelas 2–3", ops: ["+", "-"], opsText: "tambah & kurang", eqStart: 6, equations: 9, resultStart: 12, maxResult: 20, operandStart: 10, maxOperand: 18, blankStart: 0.38, blankRatio: 0.54, maxW: 11, maxH: 13, minW: 7, minH: 7, minCell: 34, aspect: 0.95 },
+        { name: "Sulit", sub: "+−×÷ maks 30", kelas: "Kelas 3–4", ops: ["+", "-", "×", "÷"], opsText: "tambah, kurang, kali & bagi", factorStart: 5, maxFactor: 9, minMulDiv: 2, eqStart: 10, equations: 14, resultStart: 18, maxResult: 30, operandStart: 15, maxOperand: 26, blankStart: 0.42, blankRatio: 0.58, maxW: 13, maxH: 17, minW: 9, minH: 11, minCell: 38, aspect: 0.8 },
+        { name: "Raksasa", sub: "+−×÷ maks 50", kelas: "Kelas 4–6", ops: ["+", "-", "×", "÷"], opsText: "tambah, kurang, kali & bagi", factorStart: 7, maxFactor: 12, minMulDiv: 3, eqStart: 15, equations: 21, resultStart: 30, maxResult: 50, operandStart: 24, maxOperand: 42, blankStart: 0.46, blankRatio: 0.62, maxW: 15, maxH: 21, minW: 11, minH: 13, minCell: 46, aspect: 0.78 }
+      ];
+
+      // Deterministic RNG: a stage is seeded from its level + stage number,
+      // so the same stage always builds the same board, while different
+      // stages build different boards.
+      var rngState = 123456789;
+      function seedRng(seed) {
+        rngState = seed >>> 0;
+        if (!rngState) rngState = 1;
+      }
+      function rng() {
+        rngState = (rngState + 0x6d2b79f5) >>> 0;
+        var t = rngState;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      }
+      function stageSeed(levelIdx, stage) {
+        var text = "aztech-math:" + levelIdx + ":" + stage;
+        var h = 0x811c9dc5;
+        for (var i = 0; i < text.length; i++) {
+          h ^= text.charCodeAt(i);
+          h = Math.imul(h, 0x01000193);
+        }
+        h ^= h >>> 13;
+        h = Math.imul(h, 0x5bd1e995);
+        h ^= h >>> 15;
+        return h >>> 0;
+      }
+      function randInt(n) { return Math.floor(rng() * n); }
+      function choice(arr) { return arr[randInt(arr.length)]; }
+      function shuffle(arr) {
+        var a = arr.slice();
+        for (var i = a.length - 1; i > 0; i--) {
+          var j = randInt(i + 1);
+          var t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+      }
+      function key(x, y) { return x + "," + y; }
+
+      // Effective difficulty for one stage: board size, number range and
+      // blank share all grow gradually from stage 1 to stage 50.
+      function stageConfig(levelIdx, stage) {
+        var base = LEVELS[levelIdx];
+        var cfg = {};
+        Object.keys(base).forEach(function (k) { cfg[k] = base[k]; });
+        var t = (stage - 1) / (STAGES_PER_LEVEL - 1);
+        function ramp(from, to) { return from + (to - from) * t; }
+        cfg.levelIdx = levelIdx;
+        cfg.stage = stage;
+        cfg.equations = Math.round(ramp(base.eqStart, base.equations));
+        cfg.maxResult = Math.round(ramp(base.resultStart, base.maxResult));
+        cfg.maxOperand = Math.round(ramp(base.operandStart, base.maxOperand));
+        cfg.blankRatio = ramp(base.blankStart, base.blankRatio);
+        if (base.maxFactor) cfg.maxFactor = Math.round(ramp(base.factorStart, base.maxFactor));
+        cfg.minW = Math.max(5, Math.round(ramp(base.minW - 2, base.minW)));
+        cfg.minH = Math.max(5, Math.round(ramp(base.minH - 2, base.minH)));
+        return cfg;
+      }
+
+      function combosFor(lv) {
+        var all = [];
+        var index = {}; // "pos:value:op" -> [combo]
+        for (var a = 1; a <= lv.maxOperand; a++) {
+          for (var b = 1; b <= lv.maxOperand; b++) {
+            var sum = a + b;
+            if (sum <= lv.maxResult && sum >= 2) all.push({ a: a, op: "+", b: b, c: sum });
+            var diff = a - b;
+            if (diff >= 1 && a <= lv.maxResult) all.push({ a: a, op: "-", b: b, c: diff });
+          }
+        }
+        if (lv.ops.indexOf("×") !== -1) {
+          // Multiplication/division stay in times-table territory: both
+          // factors (and divisor + quotient) are 2..maxFactor, the product
+          // never exceeds maxResult, and division always comes out whole.
+          // No ×1 / ÷1, so every kali/bagi is a real calculation.
+          for (var f = 2; f <= lv.maxFactor; f++) {
+            for (var g = 2; g <= lv.maxFactor; g++) {
+              var prod = f * g;
+              if (prod > lv.maxResult) continue;
+              all.push({ a: f, op: "×", b: g, c: prod });
+              all.push({ a: prod, op: "÷", b: f, c: g });
+            }
+          }
+        }
+        all.forEach(function (cb) {
+          var vals = [cb.a, cb.b, cb.c];
+          [0, 2, 4].forEach(function (pos, i) {
+            var k = pos + ":" + vals[i] + ":" + cb.op;
+            (index[k] = index[k] || []).push(cb);
+          });
+        });
+        return { all: all, index: index };
+      }
+
+      function eqSignature(cb) {
+        if (cb.op === "+" || cb.op === "×") {
+          var lo = Math.min(cb.a, cb.b), hi = Math.max(cb.a, cb.b);
+          return lo + cb.op + hi + "=" + cb.c;
+        }
+        return cb.a + cb.op + cb.b + "=" + cb.c;
+      }
+
+      function opCounts(equations) {
+        var counts = {};
+        equations.forEach(function (eq) { counts[eq.op] = (counts[eq.op] || 0) + 1; });
+        return counts;
+      }
+
+      // The next equation uses whichever operation is furthest behind its
+      // equal share of the board (with a little jitter), so Sulit/Raksasa
+      // boards genuinely mix +, −, × and ÷ instead of drifting to +/−,
+      // whose combinations are far more numerous.
+      function desiredOp(lv, equations) {
+        var counts = opCounts(equations);
+        var target = lv.equations / lv.ops.length;
+        var best = lv.ops[0], bestScore = -Infinity;
+        lv.ops.forEach(function (op) {
+          var score = target - (counts[op] || 0) + rng() * 1.6;
+          if (score > bestScore) { bestScore = score; best = op; }
+        });
+        return best;
+      }
+
+      // cells of an equation starting at (x,y): offsets 0..4
+      function eqCells(x, y, dir, cb) {
+        var dx = dir === "H" ? 1 : 0;
+        var dy = dir === "V" ? 1 : 0;
+        var vals = [cb.a, null, cb.b, null, cb.c];
+        var out = [];
+        for (var i = 0; i < 5; i++) {
+          var type = i === 1 ? "op" : i === 3 ? "eq" : "num";
+          out.push({ x: x + dx * i, y: y + dy * i, type: type, value: vals[i], op: i === 1 ? cb.op : null, offset: i });
+        }
+        return out;
+      }
+
+      function canPlace(grid, cells, dir, lv, signatures, cb) {
+        if (signatures[eqSignature(cb)]) return false;
+        var dx = dir === "H" ? 1 : 0;
+        var dy = dir === "V" ? 1 : 0;
+        // cells just beyond both ends must be empty
+        if (grid[key(cells[0].x - dx, cells[0].y - dy)]) return false;
+        if (grid[key(cells[4].x + dx, cells[4].y + dy)]) return false;
+        var own = {};
+        cells.forEach(function (c) { own[key(c.x, c.y)] = true; });
+        var crossings = 0;
+        for (var i = 0; i < cells.length; i++) {
+          var c = cells[i];
+          var existing = grid[key(c.x, c.y)];
+          if (existing) {
+            // only number cells may be crossed, with the same value,
+            // and a number cell belongs to at most one H and one V equation
+            if (c.type !== "num" || existing.type !== "num") return false;
+            if (existing.value !== c.value) return false;
+            if (existing.dirs[dir]) return false;
+            crossings++;
+          } else {
+            // a brand-new cell may not touch any existing cell sideways,
+            // otherwise two equations would visually merge
+            var nb = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+            for (var n = 0; n < 4; n++) {
+              var nk = key(c.x + nb[n][0], c.y + nb[n][1]);
+              if (!own[nk] && grid[nk]) return false;
+            }
+          }
+        }
+        return crossings > 0 || Object.keys(grid).length === 0;
+      }
+
+      function place(grid, equations, signatures, x, y, dir, cb) {
+        var cells = eqCells(x, y, dir, cb);
+        var eqId = equations.length;
+        cells.forEach(function (c) {
+          var k = key(c.x, c.y);
+          if (!grid[k]) {
+            grid[k] = { x: c.x, y: c.y, type: c.type, value: c.value, op: c.op, dirs: {}, eqIds: [] };
+          }
+          grid[k].dirs[dir] = true;
+          grid[k].eqIds.push(eqId);
+        });
+        signatures[eqSignature(cb)] = true;
+        equations.push({
+          id: eqId, x: x, y: y, dir: dir, a: cb.a, op: cb.op, b: cb.b, c: cb.c,
+          cellKeys: cells.map(function (c) { return key(c.x, c.y); }),
+          numKeys: [key(cells[0].x, cells[0].y), key(cells[2].x, cells[2].y), key(cells[4].x, cells[4].y)]
+        });
+      }
+
+      function bboxOf(grid) {
+        var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        Object.keys(grid).forEach(function (k) {
+          var c = grid[k];
+          if (c.x < minX) minX = c.x;
+          if (c.y < minY) minY = c.y;
+          if (c.x > maxX) maxX = c.x;
+          if (c.y > maxY) maxY = c.y;
+        });
+        return { minX: minX, minY: minY, maxX: maxX, maxY: maxY, w: maxX - minX + 1, h: maxY - minY + 1 };
+      }
+
+      function tryBuild(lv, combos) {
+        var grid = {};
+        var equations = [];
+        var signatures = {};
+        place(grid, equations, signatures, 0, 0, "H", choice(combos.all));
+
+        while (equations.length < lv.equations) {
+          var frontier = Object.keys(grid).map(function (k) { return grid[k]; }).filter(function (c) {
+            return c.type === "num" && !(c.dirs.H && c.dirs.V);
+          });
+          if (!frontier.length) return null; // saturated board; restart
+          // First try to place the operation that is behind its share;
+          // only if no cell can host it right now, fall back to any op.
+          function collectCandidates(opWanted) {
+            var found = [];
+            for (var attempt = 0; attempt < 170 && found.length < 22; attempt++) {
+              var cell = choice(frontier);
+              var dir = cell.dirs.H ? "V" : "H";
+              var pos = choice([0, 2, 4]);
+              var op = opWanted || choice(lv.ops);
+              var list = combos.index[pos + ":" + cell.value + ":" + op] || [];
+              if (!list.length) continue;
+              for (var t = 0; t < 8; t++) {
+                var cb = choice(list);
+                var sx = dir === "H" ? cell.x - pos : cell.x;
+                var sy = dir === "V" ? cell.y - pos : cell.y;
+                var cells = eqCells(sx, sy, dir, cb);
+                if (!canPlace(grid, cells, dir, lv, signatures, cb)) continue;
+                // bounding box after placement must stay within the level size
+                var bb = bboxOf(grid);
+                cells.forEach(function (c) {
+                  bb.minX = Math.min(bb.minX, c.x); bb.maxX = Math.max(bb.maxX, c.x);
+                  bb.minY = Math.min(bb.minY, c.y); bb.maxY = Math.max(bb.maxY, c.y);
+                });
+                var w = bb.maxX - bb.minX + 1, h = bb.maxY - bb.minY + 1;
+                if (w > lv.maxW || h > lv.maxH) continue;
+                var crossings = cells.filter(function (c) { return !!grid[key(c.x, c.y)]; }).length;
+                // Prefer a two-dimensional crossword shape (a bit taller than
+                // wide, for portrait phones) over a long thin strip.
+                var shapePenalty = Math.abs(w - h * lv.aspect) * 9;
+                found.push({
+                  x: sx, y: sy, dir: dir, cb: cb,
+                  score: w * h * 0.22 + shapePenalty - crossings * 9 + rng() * 24
+                });
+                break;
+              }
+            }
+            return found;
+          }
+          var candidates = collectCandidates(desiredOp(lv, equations));
+          if (!candidates.length) candidates = collectCandidates(null);
+          if (!candidates.length) return null;
+          candidates.sort(function (p, q) { return p.score - q.score; });
+          var pick = candidates[0];
+          place(grid, equations, signatures, pick.x, pick.y, pick.dir, pick.cb);
+        }
+        return { grid: grid, equations: equations };
+      }
+
+      // A set of blanks is fair if a child can deduce every blank step by
+      // step: repeatedly, some equation has exactly one unknown left.
+      function propagationSolvable(equations, blankSet) {
+        var known = {};
+        equations.forEach(function (eq) {
+          eq.numKeys.forEach(function (k) { if (!blankSet[k]) known[k] = true; });
+        });
+        var total = Object.keys(blankSet).length;
+        var solved = 0;
+        var progress = true;
+        while (progress && solved < total) {
+          progress = false;
+          for (var i = 0; i < equations.length; i++) {
+            var unknown = equations[i].numKeys.filter(function (k) { return !known[k]; });
+            if (unknown.length === 1) {
+              known[unknown[0]] = true;
+              solved++;
+              progress = true;
+            }
+          }
+        }
+        return solved >= total;
+      }
+
+      function chooseBlanks(equations, numKeys, target) {
+        var best = {};
+        for (var round = 0; round < 40; round++) {
+          var blanks = {};
+          var order = shuffle(numKeys);
+          for (var i = 0; i < order.length && Object.keys(blanks).length < target; i++) {
+            var k = order[i];
+            // every equation keeps at least one printed number
+            var starves = equations.some(function (eq) {
+              return eq.numKeys.indexOf(k) !== -1 &&
+                eq.numKeys.every(function (nk) { return nk === k || blanks[nk]; });
+            });
+            if (starves) continue;
+            blanks[k] = true;
+            if (!propagationSolvable(equations, blanks)) delete blanks[k];
+          }
+          if (Object.keys(blanks).length > Object.keys(best).length) best = blanks;
+          if (Object.keys(best).length >= target) break;
+        }
+        return best;
+      }
+
+      function generatePuzzle(levelIdx, stage) {
+        var lv = stageConfig(levelIdx, stage);
+        seedRng(stageSeed(levelIdx, stage));
+        var combos = combosFor(lv);
+        var built = null;
+        for (var restart = 0; restart < 600 && !built; restart++) {
+          var attempt = tryBuild(lv, combos);
+          if (!attempt) continue;
+          var abb = bboxOf(attempt.grid);
+          // reject long thin strips; the board should branch in both directions
+          if (abb.w < lv.minW || abb.h < lv.minH) continue;
+          // Sulit/Raksasa must visibly contain kali and bagi, every time
+          if (lv.minMulDiv) {
+            var counts = opCounts(attempt.equations);
+            if ((counts["×"] || 0) < lv.minMulDiv || (counts["÷"] || 0) < lv.minMulDiv) continue;
+          }
+          built = attempt;
+        }
+        if (!built) {
+          // relax the shape requirement, never the kali/bagi mix
+          for (var retry = 0; retry < 600 && !built; retry++) {
+            var again = tryBuild(lv, combos);
+            if (!again) continue;
+            if (lv.minMulDiv) {
+              var rc = opCounts(again.equations);
+              if ((rc["×"] || 0) < lv.minMulDiv || (rc["÷"] || 0) < lv.minMulDiv) continue;
+            }
+            built = again;
+          }
+        }
+        if (!built) {
+          // Last resort (never reached in testing of all 200 stages): relax
+          // the kali/bagi minimum, but stay inside this level's bounds.
+          var relaxed = stageConfig(levelIdx, stage);
+          relaxed.minMulDiv = lv.minMulDiv ? 1 : 0;
+          for (var last = 0; last < 600 && !built; last++) built = tryBuild(relaxed, combos);
+        }
+
+        var bb = bboxOf(built.grid);
+        // normalize coordinates to start at 0,0 and rebuild keys
+        var grid = {};
+        Object.keys(built.grid).forEach(function (k) {
+          var c = built.grid[k];
+          c.x -= bb.minX;
+          c.y -= bb.minY;
+          grid[key(c.x, c.y)] = c;
+        });
+        var equations = built.equations.map(function (eq) {
+          function shift(k) {
+            var p = k.split(",");
+            return key(Number(p[0]) - bb.minX, Number(p[1]) - bb.minY);
+          }
+          return {
+            id: eq.id, dir: eq.dir, a: eq.a, op: eq.op, b: eq.b, c: eq.c,
+            cellKeys: eq.cellKeys.map(shift),
+            numKeys: eq.numKeys.map(shift)
+          };
+        });
+        var numKeys = Object.keys(grid).filter(function (k) { return grid[k].type === "num"; });
+        var target = Math.max(3, Math.round(numKeys.length * lv.blankRatio));
+        var blanks = chooseBlanks(equations, numKeys, target);
+        return {
+          levelIdx: levelIdx,
+          stage: stage,
+          config: lv,
+          cols: bb.w,
+          rows: bb.h,
+          grid: grid,
+          equations: equations,
+          blanks: blanks,
+          blankKeys: Object.keys(blanks).sort(function (p, q) {
+            var a = grid[p], b = grid[q];
+            return a.y - b.y || a.x - b.x;
+          })
+        };
+      }
+      // GEN-END
+
+      /* ================= game state ================= */
+      var state = {
+        levelIdx: 0,
+        stage: 1,
+        puzzle: null,
+        inputs: {},      // key -> string typed by player
+        locked: {},      // key -> true (checked correct or helped)
+        helped: {},      // key -> true
+        correct: {},     // key -> true (marked correct)
+        wrong: {},       // key -> true (marked wrong)
+        selected: null,  // blank key receiving digits
+        focusCell: null, // any cell whose equations are highlighted
+        hints: 0,
+        wrongChecks: 0,
+        won: false,
+        totalStars: 0,
+        cellSize: 48,
+        sound: true
+      };
+
+      var els = {};
+      ["levels", "board", "boardScroll", "boardTitle", "boardSub", "helper", "filledPill",
+       "progressFill", "message", "keypad", "totalStars", "zoomPct", "winOverlay", "winStars",
+       "winTitle", "winText", "winNextBtn", "helpOverlay", "soundBtn",
+       "prevStageBtn", "nextStageBtn", "stageCurrentBtn", "stageTitle", "stageSub", "stageStars",
+       "stageOverlay", "pickerSummary", "pickerProgressFill", "pickerLevels", "stageGrid",
+       "pickerNote"].forEach(function (id) {
+        els[id] = document.getElementById(id);
+      });
+
+      /* ================= progress (saved on this device) ================= */
+      var STORAGE_KEY = "aztech-math-progress-v1";
+      var storageOk = true;
+      var progress = { stars: {}, lastLevel: 0, lastStageByLevel: {} };
+
+      function progressKey(levelIdx, stage) { return levelIdx + "-" + stage; }
+      function starsFor(levelIdx, stage) { return progress.stars[progressKey(levelIdx, stage)] || 0; }
+      function isCompleted(levelIdx, stage) { return starsFor(levelIdx, stage) > 0; }
+      function isUnlocked(levelIdx, stage) {
+        return stage <= 1 || isCompleted(levelIdx, stage) || isCompleted(levelIdx, stage - 1);
+      }
+      function completedCount(levelIdx) {
+        var n = 0;
+        for (var st = 1; st <= STAGES_PER_LEVEL; st++) if (isCompleted(levelIdx, st)) n++;
+        return n;
+      }
+      function levelStars(levelIdx) {
+        var n = 0;
+        for (var st = 1; st <= STAGES_PER_LEVEL; st++) n += starsFor(levelIdx, st);
+        return n;
+      }
+      function computeTotalStars() {
+        var n = 0;
+        for (var i = 0; i < LEVELS.length; i++) n += levelStars(i);
+        return n;
+      }
+      function suggestedStage(levelIdx) {
+        var saved = progress.lastStageByLevel[levelIdx];
+        if (saved >= 1 && saved <= STAGES_PER_LEVEL && isUnlocked(levelIdx, saved)) return saved;
+        for (var st = 1; st <= STAGES_PER_LEVEL; st++) {
+          if (!isCompleted(levelIdx, st) && isUnlocked(levelIdx, st)) return st;
+        }
+        return STAGES_PER_LEVEL;
+      }
+      function phaseLabel(stage) {
+        if (stage <= 10) return "Pemanasan";
+        if (stage <= 25) return "Makin Seru";
+        if (stage <= 40) return "Tantangan";
+        return "Ahli Hebat";
+      }
+      function loadProgress() {
+        try {
+          var raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          var data = JSON.parse(raw);
+          if (!data || typeof data !== "object") return;
+          if (data.stars && typeof data.stars === "object") {
+            Object.keys(data.stars).forEach(function (k) {
+              var m = /^([0-3])-(50|[1-4][0-9]|[1-9])$/.exec(k);
+              var v = Math.floor(Number(data.stars[k]));
+              if (m && v >= 1 && v <= 3) progress.stars[k] = v;
+            });
+          }
+          var ll = Math.floor(Number(data.lastLevel));
+          if (ll >= 0 && ll < LEVELS.length) progress.lastLevel = ll;
+          if (data.lastStageByLevel && typeof data.lastStageByLevel === "object") {
+            for (var i = 0; i < LEVELS.length; i++) {
+              var v2 = Math.floor(Number(data.lastStageByLevel[i]));
+              if (v2 >= 1 && v2 <= STAGES_PER_LEVEL) progress.lastStageByLevel[i] = v2;
+            }
+          }
+        } catch (e) {
+          storageOk = false; // storage unavailable: play on, progress lasts this visit
+        }
+      }
+      function saveProgress() {
+        progress.lastLevel = state.levelIdx;
+        progress.lastStageByLevel[state.levelIdx] = state.stage;
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+        } catch (e) {
+          storageOk = false;
+        }
+      }
+
+      /* ================= sound ================= */
+      var audioCtx = null;
+      function tone(freq, delay, dur, type) {
+        if (!state.sound) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          var t = audioCtx.currentTime + (delay || 0);
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = type || "sine";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.12, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + (dur || 0.15));
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + (dur || 0.15));
+        } catch (e) { /* sound is a bonus, never break the game */ }
+      }
+      function soundIcon() {
+        els.soundBtn.innerHTML = state.sound
+          ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>'
+          : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="m16 9 6 6M22 9l-6 6"/></svg>';
+        els.soundBtn.setAttribute("aria-label", state.sound ? "Matikan suara" : "Nyalakan suara");
+      }
+
+      /* ================= rendering ================= */
+      var cellEls = {};
+
+      function opSymbol(op) { return op === "-" ? "−" : op; }
+      function opName(op) {
+        return op === "+" ? "ditambah" : op === "-" ? "dikurang" : op === "×" ? "dikali" : "dibagi";
+      }
+
+      function buildLevels() {
+        els.levels.innerHTML = "";
+        LEVELS.forEach(function (lv, i) {
+          var btn = document.createElement("button");
+          btn.className = "level-btn" + (i === state.levelIdx ? " active" : "");
+          btn.dataset.level = i;
+          btn.setAttribute("aria-pressed", i === state.levelIdx ? "true" : "false");
+          btn.setAttribute("aria-label",
+            "Level " + lv.name + ", " + lv.sub + ", selesai " + completedCount(i) +
+            " dari " + STAGES_PER_LEVEL + " stage");
+          btn.innerHTML = '<span class="lv-name">' + lv.name + '</span><span class="lv-sub">✓ ' +
+            completedCount(i) + "/" + STAGES_PER_LEVEL + " · ★ " + levelStars(i) + "</span>";
+          btn.addEventListener("click", function () {
+            if (state.levelIdx === i && state.puzzle) {
+              openStagePicker(i);
+              return;
+            }
+            tone(520, 0, 0.1);
+            startPuzzle(i, suggestedStage(i));
+          });
+          els.levels.appendChild(btn);
+        });
+      }
+
+      function starSpans(n) {
+        var out = "";
+        for (var i = 1; i <= 3; i++) out += '<span class="' + (i <= n ? "on" : "off") + '">★</span>';
+        return out;
+      }
+
+      function updateStageBar() {
+        var lv = LEVELS[state.levelIdx];
+        els.stageTitle.textContent = "Stage " + state.stage + " dari " + STAGES_PER_LEVEL;
+        els.stageSub.textContent = phaseLabel(state.stage) +
+          " · selesai " + completedCount(state.levelIdx) + "/" + STAGES_PER_LEVEL;
+        els.stageStars.innerHTML = starSpans(starsFor(state.levelIdx, state.stage));
+        els.prevStageBtn.disabled = state.stage <= 1;
+        els.nextStageBtn.disabled = state.stage >= STAGES_PER_LEVEL ||
+          !isUnlocked(state.levelIdx, state.stage + 1);
+      }
+
+      /* ================= stage picker ================= */
+      var pickerLevel = 0;
+      var LOCK_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" fill="currentColor" stroke="none"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+
+      function renderStagePicker() {
+        var lv = LEVELS[pickerLevel];
+        var done = completedCount(pickerLevel);
+        els.pickerSummary.innerHTML = "<b>" + lv.name + "</b> · " + done + " dari " +
+          STAGES_PER_LEVEL + " stage selesai · ★ " + levelStars(pickerLevel) + "/" +
+          (STAGES_PER_LEVEL * 3);
+        els.pickerProgressFill.style.width = Math.round((done / STAGES_PER_LEVEL) * 100) + "%";
+        els.pickerLevels.innerHTML = "";
+        LEVELS.forEach(function (l2, i) {
+          var btn = document.createElement("button");
+          btn.className = "level-btn" + (i === pickerLevel ? " active" : "");
+          btn.dataset.level = i;
+          btn.setAttribute("aria-pressed", i === pickerLevel ? "true" : "false");
+          btn.innerHTML = '<span class="lv-name">' + l2.name + '</span><span class="lv-sub">✓ ' +
+            completedCount(i) + "/" + STAGES_PER_LEVEL + "</span>";
+          btn.addEventListener("click", function () {
+            pickerLevel = i;
+            tone(520, 0, 0.08);
+            renderStagePicker();
+          });
+          els.pickerLevels.appendChild(btn);
+        });
+        els.stageGrid.dataset.level = pickerLevel;
+        els.stageGrid.innerHTML = "";
+        for (var st = 1; st <= STAGES_PER_LEVEL; st++) {
+          (function (stage) {
+            var stars = starsFor(pickerLevel, stage);
+            var unlocked = isUnlocked(pickerLevel, stage);
+            var current = pickerLevel === state.levelIdx && stage === state.stage;
+            var btn = document.createElement("button");
+            btn.className = "stage-btn" + (stars > 0 ? " done" : "") +
+              (current ? " current" : "") + (unlocked ? "" : " locked");
+            btn.disabled = !unlocked;
+            btn.setAttribute("aria-label",
+              "Stage " + stage + (current ? ", sedang dimainkan" : "") +
+              (!unlocked ? ", terkunci" :
+                stars > 0 ? ", selesai dengan " + stars + " bintang" : ", belum selesai"));
+            btn.innerHTML = '<span class="st-num">' + stage + '</span><span class="st-stars">' +
+              (unlocked ? starSpans(stars) : LOCK_SVG) + "</span>";
+            btn.addEventListener("click", function () {
+              els.stageOverlay.classList.remove("open");
+              if (pickerLevel === state.levelIdx && stage === state.stage) return;
+              tone(560, 0, 0.09);
+              startPuzzle(pickerLevel, stage);
+            });
+            els.stageGrid.appendChild(btn);
+          })(st);
+        }
+        els.pickerNote.textContent = storageOk
+          ? "Selesaikan satu stage untuk membuka stage berikutnya. Stage yang sudah selesai bisa dimainkan lagi untuk mengumpulkan bintang, dan progresmu tersimpan di perangkat ini."
+          : "Selesaikan satu stage untuk membuka stage berikutnya. Penyimpanan perangkat tidak tersedia, jadi progres hanya tersimpan selama halaman ini dibuka.";
+      }
+
+      function openStagePicker(levelIdx) {
+        pickerLevel = levelIdx;
+        renderStagePicker();
+        els.stageOverlay.classList.add("open");
+        var current = els.stageGrid.querySelector(".stage-btn.current");
+        if (current && current.scrollIntoView) {
+          current.scrollIntoView({ block: "center" });
+        }
+      }
+
+      function renderBoard() {
+        var p = state.puzzle;
+        els.board.innerHTML = "";
+        cellEls = {};
+        els.board.style.gridTemplateColumns = "repeat(" + p.cols + ", var(--cell))";
+        els.board.style.gridTemplateRows = "repeat(" + p.rows + ", var(--cell))";
+        for (var y = 0; y < p.rows; y++) {
+          for (var x = 0; x < p.cols; x++) {
+            var k = key(x, y);
+            var c = p.grid[k];
+            var el;
+            if (!c) {
+              el = document.createElement("div");
+              el.className = "cell blocker";
+              el.setAttribute("aria-hidden", "true");
+            } else if (c.type === "op") {
+              el = document.createElement("div");
+              el.className = "cell op" + (c.op === "×" || c.op === "÷" ? " muldiv" : "");
+              el.textContent = opSymbol(c.op);
+              el.setAttribute("role", "img");
+              el.setAttribute("aria-label", opName(c.op));
+              el.addEventListener("click", makeFocusHandler(k));
+            } else if (c.type === "eq") {
+              el = document.createElement("div");
+              el.className = "cell eqsign";
+              el.textContent = "=";
+              el.setAttribute("role", "img");
+              el.setAttribute("aria-label", "sama dengan");
+              el.addEventListener("click", makeFocusHandler(k));
+            } else if (p.blanks[k]) {
+              el = document.createElement("button");
+              el.type = "button";
+              el.className = "cell blank";
+              el.dataset.key = k;
+              el.addEventListener("click", makeSelectHandler(k));
+            } else {
+              el = document.createElement("div");
+              el.className = "cell given";
+              el.textContent = c.value;
+              el.setAttribute("aria-label", "Angka " + c.value);
+              el.addEventListener("click", makeFocusHandler(k));
+            }
+            cellEls[k] = el;
+            els.board.appendChild(el);
+          }
+        }
+        applyZoom(state.cellSize, false);
+        refreshCells();
+      }
+
+      function makeSelectHandler(k) {
+        return function () { selectCell(k, true); };
+      }
+      function makeFocusHandler(k) {
+        return function () {
+          state.focusCell = k;
+          var c = state.puzzle.grid[k];
+          if (c.type === "num") {
+            setMessage("Kotak ini sudah ada angkanya. Pilih kotak kuning ya!", "");
+          }
+          tone(440, 0, 0.07);
+          refreshCells();
+          updateHelper();
+        };
+      }
+
+      function refreshCells() {
+        var p = state.puzzle;
+        if (!p) return;
+        var hl = {};
+        if (state.focusCell && p.grid[state.focusCell]) {
+          p.grid[state.focusCell].eqIds.forEach(function (eqId) {
+            p.equations[eqId].cellKeys.forEach(function (k) { hl[k] = true; });
+          });
+        }
+        Object.keys(cellEls).forEach(function (k) {
+          var el = cellEls[k];
+          var c = p.grid[k];
+          if (!c) return;
+          el.classList.toggle("in-eq", !!hl[k] && k !== state.selected);
+          el.classList.toggle("selected", k === state.selected);
+          el.classList.toggle("focus-given", k === state.focusCell && k !== state.selected && c.type === "num" && !p.blanks[k]);
+          if (p.blanks[k]) {
+            var val = state.inputs[k] || "";
+            var corner = state.helped[k] ? "★" : state.correct[k] ? "✓" : "";
+            el.innerHTML = (val ? escapeHtml(val) : "") + (corner ? '<span class="corner">' + corner + "</span>" : "");
+            el.classList.toggle("correct", !!state.correct[k]);
+            el.classList.toggle("helped", !!state.helped[k]);
+            el.classList.toggle("wrong", !!state.wrong[k]);
+            el.setAttribute("aria-label",
+              "Kotak kosong baris " + (c.y + 1) + " kolom " + (c.x + 1) +
+              (val ? ", terisi " + val : ", belum diisi") +
+              (state.locked[k] ? ", sudah benar" : ""));
+          }
+        });
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, function (ch) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+        });
+      }
+
+      function equationText(eq) {
+        var p = state.puzzle;
+        var parts = eq.numKeys.map(function (k, i) {
+          if (p.blanks[k]) {
+            var v = state.inputs[k];
+            return v ? '<span class="q">' + escapeHtml(v) + "</span>" : '<span class="q">?</span>';
+          }
+          return String(p.grid[k].value);
+        });
+        return parts[0] + " " + opSymbol(eq.op) + " " + parts[1] + " = " + parts[2];
+      }
+
+      function updateHelper() {
+        var p = state.puzzle;
+        if (!p || !state.focusCell || !p.grid[state.focusCell]) {
+          els.helper.textContent = "Ketuk kotak kuning untuk mulai.";
+          return;
+        }
+        var eqs = p.grid[state.focusCell].eqIds.map(function (id) { return p.equations[id]; });
+        eqs.sort(function (a, b) { return a.dir === b.dir ? 0 : a.dir === "H" ? -1 : 1; });
+        els.helper.innerHTML = eqs.map(function (eq) {
+          return '<span class="dir">' + (eq.dir === "H" ? "Mendatar →" : "Menurun ↓") + "</span> " + equationText(eq);
+        }).join(" &nbsp;•&nbsp; ");
+      }
+
+      function updateProgress() {
+        var p = state.puzzle;
+        var total = p.blankKeys.length;
+        var filled = p.blankKeys.filter(function (k) { return !!state.inputs[k]; }).length;
+        els.filledPill.textContent = filled + "/" + total + " terisi";
+        els.progressFill.style.width = (total ? Math.round((filled / total) * 100) : 0) + "%";
+      }
+
+      function setMessage(text, kind) {
+        els.message.textContent = text;
+        els.message.className = "message" + (kind ? " " + kind : "");
+      }
+
+      /* ================= zoom & scrolling ================= */
+      function applyZoom(px, scrollToSelected) {
+        state.cellSize = Math.max(24, Math.min(80, Math.round(px)));
+        els.board.style.setProperty("--cell", state.cellSize + "px");
+        els.zoomPct.textContent = Math.round((state.cellSize / 48) * 100) + "%";
+        updateBoardSub();
+        if (scrollToSelected) scrollCellIntoView(state.selected);
+      }
+      function fitCellSize() {
+        var p = state.puzzle;
+        var w = els.boardScroll.clientWidth - 20;
+        var h = els.boardScroll.clientHeight - 20;
+        var gap = 3;
+        var byW = (w - gap * (p.cols - 1)) / p.cols;
+        var byH = (h - gap * (p.rows - 1)) / p.rows;
+        return { byW: byW, byH: byH, both: Math.min(byW, byH) };
+      }
+      function defaultZoom() {
+        var lv = LEVELS[state.levelIdx];
+        var p = state.puzzle;
+        var fit = fitCellSize();
+        // small boards open fully visible; big boards open at a readable
+        // cell size and scroll (zoom / Pas Layar adjusts from there)
+        var target = (p.cols <= 9 && p.rows <= 7)
+          ? fit.both
+          : Math.max(lv.minCell, Math.min(60, fit.both));
+        applyZoom(Math.min(60, target), false);
+        els.boardScroll.scrollLeft = 0;
+        els.boardScroll.scrollTop = 0;
+      }
+      function scrollCellIntoView(k) {
+        if (!k || !cellEls[k]) return;
+        var sc = els.boardScroll;
+        var el = cellEls[k];
+        var rect = el.getBoundingClientRect();
+        var scRect = sc.getBoundingClientRect();
+        var cx = rect.left - scRect.left + sc.scrollLeft + rect.width / 2;
+        var cy = rect.top - scRect.top + sc.scrollTop + rect.height / 2;
+        var targetLeft = cx - sc.clientWidth / 2;
+        var targetTop = cy - sc.clientHeight / 2;
+        var curLeft = sc.scrollLeft, curTop = sc.scrollTop;
+        var margin = 30;
+        var needX = cx < curLeft + margin || cx > curLeft + sc.clientWidth - margin;
+        var needY = cy < curTop + margin || cy > curTop + sc.clientHeight - margin;
+        if (needX || needY) {
+          sc.scrollTo({
+            left: needX ? Math.max(0, targetLeft) : curLeft,
+            top: needY ? Math.max(0, targetTop) : curTop,
+            behavior: "smooth"
+          });
+        }
+      }
+      function updateBoardSub() {
+        var lv = LEVELS[state.levelIdx];
+        var p = state.puzzle;
+        if (!p) return;
+        var scrollable = els.boardScroll.scrollWidth > els.boardScroll.clientWidth + 4 ||
+                         els.boardScroll.scrollHeight > els.boardScroll.clientHeight + 4;
+        els.boardTitle.textContent = lv.name + " · Stage " + state.stage + "/" + STAGES_PER_LEVEL;
+        els.boardSub.textContent = lv.kelas + " · " + lv.opsText + " · maks " + p.config.maxResult +
+          " · " + p.equations.length + " hitungan" +
+          (scrollable ? " · geser / perbesar papan" : "");
+      }
+
+      /* ================= gameplay ================= */
+      function startPuzzle(levelIdx, stage) {
+        state.levelIdx = levelIdx;
+        state.stage = stage;
+        state.puzzle = generatePuzzle(levelIdx, stage);
+        state.inputs = {};
+        state.locked = {};
+        state.helped = {};
+        state.correct = {};
+        state.wrong = {};
+        state.hints = 0;
+        state.wrongChecks = 0;
+        state.won = false;
+        buildLevels();
+        updateStageBar();
+        saveProgress();
+        renderBoard();
+        state.selected = state.puzzle.blankKeys[0] || null;
+        state.focusCell = state.selected;
+        refreshCells();
+        updateHelper();
+        updateProgress();
+        setMessage("Stage " + state.stage + " · " + phaseLabel(state.stage) + ". Ada " +
+          state.puzzle.blankKeys.length + " kotak kuning yang harus diisi." +
+          (state.levelIdx >= 2 ? " Ada kali (×) dan bagi (÷) juga!" : " Semangat!"), "");
+        requestAnimationFrame(function () {
+          defaultZoom();
+        });
+      }
+
+      function selectCell(k, userTap) {
+        state.selected = k;
+        state.focusCell = k;
+        if (userTap) tone(560, 0, 0.06);
+        refreshCells();
+        updateHelper();
+        scrollCellIntoView(k);
+      }
+
+      function blankOrder() { return state.puzzle.blankKeys; }
+
+      function moveSelection(step) {
+        var order = blankOrder();
+        if (!order.length) return;
+        var idx = order.indexOf(state.selected);
+        var next = order[(idx + step + order.length) % order.length];
+        selectCell(next, true);
+      }
+
+      function nextUnfinished() {
+        var order = blankOrder();
+        var idx = order.indexOf(state.selected);
+        for (var i = 1; i <= order.length; i++) {
+          var k = order[(idx + i) % order.length];
+          if (!state.locked[k] && !state.inputs[k]) { selectCell(k, false); return; }
+        }
+        for (var j = 1; j <= order.length; j++) {
+          var k2 = order[(idx + j) % order.length];
+          if (!state.locked[k2]) { selectCell(k2, false); return; }
+        }
+      }
+
+      function pressDigit(d) {
+        var k = state.selected;
+        if (!k || state.won) return;
+        if (state.locked[k]) {
+          setMessage("Kotak itu sudah benar. Pilih kotak kuning lain ya!", "good");
+          nextUnfinished();
+          return;
+        }
+        var cur = state.inputs[k] || "";
+        var nextVal;
+        if (cur.length >= 2) nextVal = String(d);
+        else if (cur === "0") nextVal = String(d);
+        else nextVal = cur + String(d);
+        state.inputs[k] = nextVal;
+        delete state.wrong[k];
+        tone(600 + d * 25, 0, 0.08);
+        refreshCells();
+        updateHelper();
+        updateProgress();
+        var el = cellEls[k];
+        if (el) {
+          el.classList.remove("pop");
+          void el.offsetWidth;
+          el.classList.add("pop");
+        }
+        if (allFilled()) {
+          checkAnswers(true);
+        } else if (nextVal.length >= 2) {
+          nextUnfinished();
+        }
+      }
+
+      function pressDelete() {
+        var k = state.selected;
+        if (!k || state.won) return;
+        if (state.locked[k]) {
+          setMessage("Kotak itu sudah benar, tidak perlu dihapus.", "good");
+          return;
+        }
+        var cur = state.inputs[k] || "";
+        if (cur.length > 0) {
+          state.inputs[k] = cur.slice(0, -1);
+          if (!state.inputs[k]) delete state.inputs[k];
+          delete state.wrong[k];
+          tone(340, 0, 0.08);
+          refreshCells();
+          updateHelper();
+          updateProgress();
+        } else {
+          moveSelection(-1);
+        }
+      }
+
+      function allFilled() {
+        return state.puzzle.blankKeys.every(function (k) { return !!state.inputs[k]; });
+      }
+      function isCorrect(k) {
+        return Number(state.inputs[k]) === state.puzzle.grid[k].value;
+      }
+
+      function checkAnswers(auto) {
+        if (state.won) return;
+        var p = state.puzzle;
+        var filled = p.blankKeys.filter(function (k) { return !!state.inputs[k]; });
+        if (!filled.length) {
+          setMessage("Isi dulu satu kotak kuning, baru tekan Periksa ya.", "");
+          return;
+        }
+        var wrongCount = 0;
+        var correctCount = 0;
+        filled.forEach(function (k) {
+          if (isCorrect(k)) {
+            correctCount++;
+            if (!state.helped[k]) state.correct[k] = true;
+            state.locked[k] = true;
+            delete state.wrong[k];
+          } else {
+            wrongCount++;
+            state.wrong[k] = true;
+            var el = cellEls[k];
+            if (el) {
+              el.classList.remove("wiggle");
+              void el.offsetWidth;
+              el.classList.add("wiggle");
+            }
+          }
+        });
+        refreshCells();
+        updateProgress();
+        if (correctCount === p.blankKeys.length) {
+          win();
+          return;
+        }
+        if (wrongCount > 0) {
+          state.wrongChecks++;
+          tone(220, 0, 0.16, "triangle");
+          tone(185, 0.14, 0.2, "triangle");
+          setMessage(
+            "Ada " + wrongCount + " kotak merah muda yang belum tepat. Coba hitung lagi, kamu pasti bisa!",
+            "oops"
+          );
+          var firstWrong = p.blankKeys.filter(function (k) { return state.wrong[k]; })[0];
+          if (firstWrong) selectCell(firstWrong, false);
+        } else {
+          tone(760, 0, 0.12);
+          tone(1010, 0.1, 0.16);
+          var left = p.blankKeys.length - correctCount;
+          setMessage("Hebat! " + correctCount + " kotak sudah benar. Tinggal " + left + " lagi!", "good");
+          nextUnfinished();
+        }
+      }
+
+      function useHint() {
+        if (state.won) return;
+        var p = state.puzzle;
+        var target = null;
+        if (state.selected && !state.locked[state.selected] && !isCorrect(state.selected)) {
+          target = state.selected;
+        } else {
+          target = p.blankKeys.filter(function (k) {
+            return !state.locked[k] && !isCorrect(k);
+          })[0] || null;
+        }
+        if (!target) {
+          setMessage("Semua kotak sudah benar. Tekan Periksa ya!", "good");
+          return;
+        }
+        state.hints++;
+        state.inputs[target] = String(p.grid[target].value);
+        state.helped[target] = true;
+        state.locked[target] = true;
+        delete state.wrong[target];
+        delete state.correct[target];
+        tone(880, 0, 0.12);
+        tone(1175, 0.1, 0.18);
+        selectCell(target, false);
+        refreshCells();
+        updateHelper();
+        updateProgress();
+        if (p.blankKeys.every(function (k) { return state.inputs[k] && isCorrect(k); })) {
+          win();
+          return;
+        }
+        setMessage("Bantuan membuka satu kotak ungu. Lanjutkan kotak berikutnya!", "good");
+        nextUnfinished();
+      }
+
+      function restartPuzzle() {
+        state.inputs = {};
+        state.locked = {};
+        state.helped = {};
+        state.correct = {};
+        state.wrong = {};
+        state.hints = 0;
+        state.wrongChecks = 0;
+        state.won = false;
+        tone(440, 0, 0.1);
+        selectCell(state.puzzle.blankKeys[0], false);
+        refreshCells();
+        updateHelper();
+        updateProgress();
+        setMessage("Mulai lagi dari awal. Kamu pasti bisa!", "");
+      }
+
+      function win() {
+        if (state.won) return;
+        state.won = true;
+        var stars = 3;
+        if (state.hints >= 1 || state.wrongChecks >= 2) stars = 2;
+        if (state.hints >= 3 || state.wrongChecks >= 4) stars = 1;
+        var prevBest = starsFor(state.levelIdx, state.stage);
+        if (stars > prevBest) {
+          progress.stars[progressKey(state.levelIdx, state.stage)] = stars;
+        }
+        state.totalStars = computeTotalStars();
+        els.totalStars.textContent = state.totalStars;
+        buildLevels();
+        updateStageBar();
+        saveProgress();
+        refreshCells();
+        updateProgress();
+        setMessage("Semua hitungan benar. Luar biasa!", "good");
+        tone(659, 0, 0.16);
+        tone(784, 0.14, 0.16);
+        tone(1047, 0.28, 0.3);
+        var lv = LEVELS[state.levelIdx];
+        els.winStars.innerHTML = [1, 2, 3].map(function (i) {
+          return '<span class="' + (i <= stars ? "on" : "off") + '">★</span>';
+        }).join("");
+        els.winTitle.textContent = stars === 3 ? "Sempurna! Hebat sekali!" : "Hebat, kamu berhasil!";
+        var bits = ["Stage " + state.stage + " level " + lv.name + " selesai."];
+        if (prevBest > 0 && stars > prevBest) bits.push("Bintang terbaikmu di stage ini naik jadi " + stars + " ★!");
+        else if (prevBest > stars) bits.push("Bintang terbaikmu di stage ini tetap " + prevBest + " ★.");
+        if (state.stage === STAGES_PER_LEVEL && completedCount(state.levelIdx) === STAGES_PER_LEVEL) {
+          var totalDone = 0;
+          for (var li = 0; li < LEVELS.length; li++) totalDone += completedCount(li);
+          if (totalDone === LEVELS.length * STAGES_PER_LEVEL) {
+            bits.push("Luar biasa! Kamu menyelesaikan semua " + totalDone + " stage Aztech Math!");
+          } else if (state.levelIdx < LEVELS.length - 1) {
+            bits.push("Semua " + STAGES_PER_LEVEL + " stage level " + lv.name +
+              " selesai! Level " + LEVELS[state.levelIdx + 1].name + " menantimu.");
+          } else {
+            bits.push("Semua " + STAGES_PER_LEVEL + " stage level " + lv.name +
+              " selesai! Masih ada stage di level lain yang menantimu.");
+          }
+        } else if (state.stage === STAGES_PER_LEVEL) {
+          bits.push("Stage terakhir level " + lv.name + " selesai!");
+        } else if (prevBest === 0) {
+          bits.push("Stage " + (state.stage + 1) + " terbuka!");
+        }
+        if (state.hints > 0) bits.push("Bantuan dipakai " + state.hints + " kali.");
+        else bits.push("Tanpa bantuan sama sekali!");
+        bits.push("Total bintangmu sekarang " + state.totalStars + " ★");
+        els.winText.textContent = bits.join(" ");
+        if (state.stage < STAGES_PER_LEVEL) {
+          els.winNextBtn.textContent = "Stage Berikutnya ▶";
+          els.winNextBtn.style.display = "";
+        } else if (state.levelIdx < LEVELS.length - 1) {
+          els.winNextBtn.textContent = "Level Berikutnya ▶";
+          els.winNextBtn.style.display = "";
+        } else {
+          els.winNextBtn.style.display = "none";
+        }
+        setTimeout(function () {
+          els.winOverlay.classList.add("open");
+          launchConfetti();
+        }, 450);
+      }
+
+      /* ================= confetti ================= */
+      function launchConfetti() {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        var canvas = document.getElementById("confetti");
+        var ctx = canvas.getContext("2d");
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        var colors = ["#ff8a2a", "#0e9b8a", "#7c5cd6", "#ef5d8f", "#2f8fe8", "#f5c623"];
+        var pieces = [];
+        for (var i = 0; i < 130; i++) {
+          pieces.push({
+            x: Math.random() * canvas.width,
+            y: -20 - Math.random() * canvas.height * 0.4,
+            w: 6 + Math.random() * 7,
+            h: 9 + Math.random() * 9,
+            vy: 2.2 + Math.random() * 3.2,
+            vx: -1.4 + Math.random() * 2.8,
+            rot: Math.random() * Math.PI,
+            vr: -0.12 + Math.random() * 0.24,
+            color: colors[randInt(colors.length)]
+          });
+        }
+        var start = performance.now();
+        function frame(now) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          pieces.forEach(function (pc) {
+            pc.y += pc.vy;
+            pc.x += pc.vx + Math.sin((now / 300) + pc.rot) * 0.7;
+            pc.rot += pc.vr;
+            ctx.save();
+            ctx.translate(pc.x, pc.y);
+            ctx.rotate(pc.rot);
+            ctx.fillStyle = pc.color;
+            ctx.fillRect(-pc.w / 2, -pc.h / 2, pc.w, pc.h);
+            ctx.restore();
+          });
+          if (now - start < 2600) requestAnimationFrame(frame);
+          else ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+        requestAnimationFrame(frame);
+      }
+
+      /* ================= keypad & controls ================= */
+      function buildKeypad() {
+        els.keypad.innerHTML = "";
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].forEach(function (d) {
+          var btn = document.createElement("button");
+          btn.className = "key";
+          btn.textContent = d;
+          btn.setAttribute("aria-label", "Angka " + d);
+          btn.addEventListener("click", function () { pressDigit(d); });
+          els.keypad.appendChild(btn);
+        });
+        var prev = document.createElement("button");
+        prev.className = "key wide prev";
+        prev.textContent = "◀ Sebelumnya";
+        prev.setAttribute("aria-label", "Kotak kosong sebelumnya");
+        prev.addEventListener("click", function () { moveSelection(-1); });
+        var del = document.createElement("button");
+        del.className = "key del";
+        del.textContent = "Hapus";
+        del.setAttribute("aria-label", "Hapus angka");
+        del.addEventListener("click", pressDelete);
+        var next = document.createElement("button");
+        next.className = "key wide next";
+        next.textContent = "Berikutnya ▶";
+        next.setAttribute("aria-label", "Kotak kosong berikutnya");
+        next.addEventListener("click", function () { moveSelection(1); });
+        els.keypad.appendChild(prev);
+        els.keypad.appendChild(del);
+        els.keypad.appendChild(next);
+      }
+
+      document.getElementById("checkBtn").addEventListener("click", function () { checkAnswers(false); });
+      document.getElementById("hintBtn").addEventListener("click", useHint);
+      document.getElementById("restartBtn").addEventListener("click", restartPuzzle);
+      document.getElementById("stageBtn").addEventListener("click", function () {
+        tone(520, 0, 0.08);
+        openStagePicker(state.levelIdx);
+      });
+      els.stageCurrentBtn.addEventListener("click", function () {
+        tone(520, 0, 0.08);
+        openStagePicker(state.levelIdx);
+      });
+      els.prevStageBtn.addEventListener("click", function () {
+        if (state.stage > 1) {
+          tone(500, 0, 0.08);
+          startPuzzle(state.levelIdx, state.stage - 1);
+        }
+      });
+      els.nextStageBtn.addEventListener("click", function () {
+        if (state.stage < STAGES_PER_LEVEL && isUnlocked(state.levelIdx, state.stage + 1)) {
+          tone(600, 0, 0.08);
+          startPuzzle(state.levelIdx, state.stage + 1);
+        }
+      });
+      document.getElementById("stageCloseBtn").addEventListener("click", function () {
+        els.stageOverlay.classList.remove("open");
+        tone(660, 0, 0.08);
+      });
+      els.stageOverlay.addEventListener("click", function (e) {
+        if (e.target === els.stageOverlay) els.stageOverlay.classList.remove("open");
+      });
+      document.getElementById("zoomIn").addEventListener("click", function () {
+        applyZoom(state.cellSize + 7, true);
+        tone(700, 0, 0.06);
+      });
+      document.getElementById("zoomOut").addEventListener("click", function () {
+        applyZoom(state.cellSize - 7, true);
+        tone(500, 0, 0.06);
+      });
+      document.getElementById("zoomFit").addEventListener("click", function () {
+        applyZoom(fitCellSize().both, false);
+        els.boardScroll.scrollTo({ left: 0, top: 0, behavior: "smooth" });
+        tone(600, 0, 0.06);
+      });
+      document.getElementById("helpBtn").addEventListener("click", function () {
+        els.helpOverlay.classList.add("open");
+      });
+      document.getElementById("helpCloseBtn").addEventListener("click", function () {
+        els.helpOverlay.classList.remove("open");
+        tone(660, 0, 0.1);
+      });
+      els.helpOverlay.addEventListener("click", function (e) {
+        if (e.target === els.helpOverlay) els.helpOverlay.classList.remove("open");
+      });
+      els.soundBtn.addEventListener("click", function () {
+        state.sound = !state.sound;
+        soundIcon();
+        if (state.sound) tone(760, 0, 0.1);
+      });
+      document.getElementById("winCloseBtn").addEventListener("click", function () {
+        els.winOverlay.classList.remove("open");
+      });
+      document.getElementById("winReplayBtn").addEventListener("click", function () {
+        els.winOverlay.classList.remove("open");
+        tone(520, 0, 0.08);
+        startPuzzle(state.levelIdx, state.stage);
+      });
+      document.getElementById("winPickerBtn").addEventListener("click", function () {
+        els.winOverlay.classList.remove("open");
+        openStagePicker(state.levelIdx);
+      });
+      els.winNextBtn.addEventListener("click", function () {
+        els.winOverlay.classList.remove("open");
+        tone(600, 0, 0.08);
+        if (state.stage < STAGES_PER_LEVEL) {
+          startPuzzle(state.levelIdx, state.stage + 1);
+        } else if (state.levelIdx < LEVELS.length - 1) {
+          startPuzzle(state.levelIdx + 1, suggestedStage(state.levelIdx + 1));
+        }
+      });
+
+      // mouse drag-to-pan on desktop (touch uses native scrolling)
+      (function () {
+        var dragging = false, startX = 0, startY = 0, startL = 0, startT = 0, moved = false;
+        var sc = els.boardScroll;
+        sc.addEventListener("pointerdown", function (e) {
+          if (e.pointerType !== "mouse") return;
+          dragging = true; moved = false;
+          startX = e.clientX; startY = e.clientY;
+          startL = sc.scrollLeft; startT = sc.scrollTop;
+        });
+        sc.addEventListener("pointermove", function (e) {
+          if (!dragging) return;
+          var dx = e.clientX - startX, dy = e.clientY - startY;
+          if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
+          if (moved) {
+            sc.scrollLeft = startL - dx;
+            sc.scrollTop = startT - dy;
+          }
+        });
+        sc.addEventListener("pointerup", function () { dragging = false; });
+        sc.addEventListener("click", function (e) {
+          if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; }
+        }, true);
+      })();
+
+      document.addEventListener("keydown", function (e) {
+        if (els.helpOverlay.classList.contains("open") || els.winOverlay.classList.contains("open") ||
+            els.stageOverlay.classList.contains("open")) {
+          if (e.key === "Escape") {
+            els.helpOverlay.classList.remove("open");
+            els.winOverlay.classList.remove("open");
+            els.stageOverlay.classList.remove("open");
+          }
+          return;
+        }
+        if (/^[0-9]$/.test(e.key)) { pressDigit(Number(e.key)); }
+        else if (e.key === "Backspace" || e.key === "Delete") { e.preventDefault(); pressDelete(); }
+        else if (e.key === "Enter") { checkAnswers(false); }
+        else if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); moveSelection(1); }
+        else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); moveSelection(-1); }
+      });
+
+      window.addEventListener("resize", function () { updateBoardSub(); });
+
+      loadProgress();
+      state.levelIdx = progress.lastLevel;
+      state.stage = suggestedStage(state.levelIdx);
+      state.totalStars = computeTotalStars();
+      els.totalStars.textContent = state.totalStars;
+      soundIcon();
+      buildKeypad();
+      startPuzzle(state.levelIdx, state.stage);
+    </script>
+  </body>
+</html>
