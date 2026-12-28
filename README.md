@@ -14,6 +14,7 @@ Aztech Math adalah game teka-teki silang matematika untuk anak SD. Pemain mengis
 - Tombol Periksa, Bantuan, Ulangi Stage, pemilih stage, dan Stage Berikutnya.
 - Bintang terbaik, progres, dan stage terakhir tersimpan di perangkat melalui `localStorage`.
 - Papan Raksasa dapat digeser dan diperbesar/diperkecil.
+- Tampilan responsive untuk portrait dan landscape di HP maupun tablet; pada landscape papan dan keypad tampil berdampingan dalam satu layar.
 
 ## Menjalankan game
 
